@@ -10,6 +10,11 @@ import type {
   UpdateRidePayload,
 } from '../types/ride.types';
 
+export interface MyRidesFilterParams {
+  timeFilter?: 'all' | 'upcoming' | 'past';
+  search?: string;
+}
+
 const RIDE_ENDPOINTS = {
   ROOT: '/rides',
   SEARCH: '/rides/search',
@@ -52,11 +57,23 @@ export async function getRideDetails(rideId: string): Promise<Ride> {
   return response.data;
 }
 
-export async function getMyRides(page = 1, limit = 10): Promise<MyRidesResult> {
+export async function getMyRides(
+  page = 1,
+  limit = 10,
+  filters?: MyRidesFilterParams,
+): Promise<MyRidesResult> {
   const queryParams = new URLSearchParams({
     page: String(page),
     limit: String(limit),
   });
+
+  if (filters?.timeFilter && filters.timeFilter !== 'all') {
+    queryParams.set('timeFilter', filters.timeFilter);
+  }
+
+  if (filters?.search?.trim()) {
+    queryParams.set('search', filters.search.trim());
+  }
 
   const response = await apiRequest<ApiResponse<MyRidesResult>>(
     `${RIDE_ENDPOINTS.MY_RIDES}?${queryParams.toString()}`,

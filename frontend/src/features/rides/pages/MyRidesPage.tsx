@@ -6,6 +6,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  X,
   XCircle,
 } from 'lucide-react';
 
@@ -49,7 +50,8 @@ export default function MyRidesPage() {
 
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('all');
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('all');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
 
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -81,11 +83,22 @@ export default function MyRidesPage() {
         setIsLoading(true);
         setError('');
 
+        const filterParams = {
+          timeFilter,
+          search: appliedSearch,
+        };
+
         const [rideResult, bookingResult, requestResult] =
           await Promise.allSettled([
-            getMyRides(page, limit),
-            getMyBookings(page, limit),
-            getDriverBookingRequests(1, 50),
+            roleFilter === 'riding'
+              ? Promise.resolve({ rides: [], totalPages: 1 })
+              : getMyRides(page, limit, filterParams),
+            roleFilter === 'driving'
+              ? Promise.resolve({ bookings: [], totalPages: 1 })
+              : getMyBookings(page, limit, filterParams),
+            roleFilter === 'riding'
+              ? Promise.resolve({ bookings: [] })
+              : getDriverBookingRequests(1, 50),
           ]);
 
         if (!isMounted) return;
@@ -146,7 +159,19 @@ export default function MyRidesPage() {
     return () => {
       isMounted = false;
     };
-  }, [page, refreshKey]);
+  }, [page, timeFilter, roleFilter, appliedSearch, refreshKey]);
+
+  function handleSearchSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setPage(1);
+    setAppliedSearch(searchInput.trim());
+  }
+
+  function handleClearSearch() {
+    setSearchInput('');
+    setAppliedSearch('');
+    setPage(1);
+  }
 
   async function handleConfirmCancel() {
     if (!confirmTarget) return;
@@ -209,51 +234,7 @@ export default function MyRidesPage() {
     return grouped;
   }, [receivedRequests]);
 
-  const normalizedQuery = searchQuery.trim().toLowerCase();
-
-  const filteredRides = useMemo(() => {
-    if (roleFilter === 'riding') return [];
-
-    return rides.filter((ride) => {
-      const isPast = ride.status === 'completed' || ride.status === 'cancelled';
-
-      if (timeFilter === 'upcoming' && isPast) return false;
-      if (timeFilter === 'past' && !isPast) return false;
-
-      if (normalizedQuery) {
-        const text =
-          `${ride.origin?.name ?? ''} ${ride.destination?.name ?? ''}`.toLowerCase();
-        if (!text.includes(normalizedQuery)) return false;
-      }
-
-      return true;
-    });
-  }, [rides, roleFilter, timeFilter, normalizedQuery]);
-
-  const filteredBookings = useMemo(() => {
-    if (roleFilter === 'driving') return [];
-
-    return myBookings.filter((booking) => {
-      const isPast =
-        booking.status === 'completed' ||
-        booking.status === 'cancelled' ||
-        booking.status === 'rejected';
-
-      if (timeFilter === 'upcoming' && isPast) return false;
-      if (timeFilter === 'past' && !isPast) return false;
-
-      if (normalizedQuery) {
-        const text =
-          `${booking.rideSnapshot?.origin?.name ?? ''} ${booking.rideSnapshot?.destination?.name ?? ''}`.toLowerCase();
-        if (!text.includes(normalizedQuery)) return false;
-      }
-
-      return true;
-    });
-  }, [myBookings, roleFilter, timeFilter, normalizedQuery]);
-
-  const hasVisibleActivities =
-    filteredRides.length > 0 || filteredBookings.length > 0;
+  const hasVisibleActivities = rides.length > 0 || myBookings.length > 0;
 
   return (
     <div className="mx-auto min-h-[70vh] max-w-7xl space-y-6 pb-16 font-sans text-gray-100">
@@ -307,7 +288,10 @@ export default function MyRidesPage() {
               <button
                 key={tab}
                 type="button"
-                onClick={() => setTimeFilter(tab)}
+                onClick={() => {
+                  setTimeFilter(tab);
+                  setPage(1);
+                }}
                 className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition ${
                   timeFilter === tab
                     ? 'bg-[#8b78ff]/20 text-white'
@@ -330,7 +314,10 @@ export default function MyRidesPage() {
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setRoleFilter(tab.id)}
+                onClick={() => {
+                  setRoleFilter(tab.id);
+                  setPage(1);
+                }}
                 className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                   roleFilter === tab.id
                     ? 'bg-[#36e0c0]/20 text-[#36e0c0]'
@@ -343,19 +330,51 @@ export default function MyRidesPage() {
           </div>
         </div>
 
-        <div className="relative w-full sm:w-64">
-          <Search
-            size={14}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-[#929bad]"
-          />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Filter by city or route..."
-            className="w-full rounded-xl border border-[#252e3e] bg-[#111722] py-2 pl-9 pr-3 text-xs text-white placeholder-[#657086] outline-none focus:border-[#8b78ff]"
-          />
-        </div>
+        <form
+          onSubmit={handleSearchSubmit}
+          className="flex w-full items-center gap-2 sm:w-auto"
+        >
+          <div className="relative flex-1 sm:w-56">
+            <Search
+              size={14}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-[#929bad]"
+            />
+            <input
+              type="text"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Filter by city or route..."
+              className="w-full rounded-xl border border-[#252e3e] bg-[#111722] py-2 pl-9 pr-8 text-xs text-white placeholder-[#657086] outline-none focus:border-[#8b78ff]"
+            />
+            {searchInput && (
+              <button
+                type="button"
+                onClick={handleClearSearch}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer text-[#929bad] hover:text-white"
+              >
+                <X size={13} />
+              </button>
+            )}
+          </div>
+
+          <button
+            type="submit"
+            className="cursor-pointer rounded-xl bg-[#8b78ff] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#7965ed]"
+          >
+            Search
+          </button>
+
+          {appliedSearch && (
+            <button
+              type="button"
+              onClick={handleClearSearch}
+              className="cursor-pointer rounded-xl border border-[#252e3e] bg-[#111722] px-3 py-2 text-xs font-medium text-[#c7cddd] transition hover:text-white"
+            >
+              Clear
+            </button>
+          )}
+        </form>
       </section>
 
       {/* Action Feedback */}
@@ -399,7 +418,7 @@ export default function MyRidesPage() {
       {/* Rides & Bookings List */}
       {!isLoading && !error && hasVisibleActivities && (
         <section className="space-y-4">
-          {filteredRides.map((ride) => (
+          {rides.map((ride) => (
             <MyRideCard
               key={ride.id}
               ride={ride}
@@ -411,7 +430,7 @@ export default function MyRidesPage() {
             />
           ))}
 
-          {filteredBookings.map((booking) => (
+          {myBookings.map((booking) => (
             <MyBookingCard
               key={booking.id}
               booking={booking}

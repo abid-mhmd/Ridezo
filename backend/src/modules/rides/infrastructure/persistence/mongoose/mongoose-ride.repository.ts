@@ -77,29 +77,47 @@ export class MongooseRideRepository
     query: ListRidesQuery,
   ): Promise<{ rides: RideEntity[]; total: number }> {
     if (!Types.ObjectId.isValid(driverId)) {
-      return {
-        rides: [],
-        total: 0,
+      return { rides: [], total: 0 };
+    }
+
+    const filter: Record<string, unknown> = {
+      driverId: new Types.ObjectId(driverId),
+    };
+
+    if (query.timeFilter === 'upcoming') {
+      filter.status = {
+        $in: [RideStatus.SCHEDULED, RideStatus.FULL, RideStatus.STARTED],
+      };
+    } else if (query.timeFilter === 'past') {
+      filter.status = {
+        $in: [RideStatus.COMPLETED, RideStatus.CANCELLED],
       };
     }
 
-    const driverObjectId = new Types.ObjectId(driverId);
+    if (query.search?.trim()) {
+      const escaped = query.search
+        .trim()
+        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(escaped, 'i');
+
+      filter.$or = [
+        { 'origin.name': regex },
+        { 'origin.address': regex },
+        { 'destination.name': regex },
+        { 'destination.address': regex },
+      ];
+    }
 
     const skip = (query.page - 1) * query.limit;
 
     const [documents, total] = await Promise.all([
       this.model
-        .find({ driverId: driverObjectId })
+        .find(filter)
         .sort({ departureTime: -1, _id: -1 })
         .skip(skip)
         .limit(query.limit)
         .exec(),
-
-      this.model
-        .countDocuments({
-          driverId: driverObjectId,
-        })
-        .exec(),
+      this.model.countDocuments(filter).exec(),
     ]);
 
     return {

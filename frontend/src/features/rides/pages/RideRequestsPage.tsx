@@ -140,8 +140,20 @@ export default function RideRequestsPage() {
         ]);
 
         if (!isActive) return;
-        setRides(ridesRes.rides);
-        setBookings(reqRes.bookings);
+
+        const nextRides = Array.isArray(ridesRes)
+          ? ridesRes
+          : (ridesRes?.rides ?? []);
+
+        const nextBookings = Array.isArray(reqRes)
+          ? reqRes
+          : (reqRes?.bookings ??
+            (reqRes as { requests?: Booking[]; items?: Booking[] })?.requests ??
+            (reqRes as { requests?: Booking[]; items?: Booking[] })?.items ??
+            []);
+
+        setRides(nextRides);
+        setBookings(nextBookings);
       } catch (err: unknown) {
         if (isActive) {
           setError(

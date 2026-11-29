@@ -8,9 +8,12 @@ export type CreateBookingData = Omit<
   'id' | 'createdAt' | 'updatedAt'
 >;
 
+export type BookingTimeFilter = 'all' | 'upcoming' | 'past';
+
 export interface ListBookingsQuery {
   page: number;
   limit: number;
+  timeFilter?: BookingTimeFilter;
   search?: string;
   passengerIds?: string[];
 }

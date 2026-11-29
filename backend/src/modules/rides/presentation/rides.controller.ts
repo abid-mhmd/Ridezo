@@ -140,6 +140,8 @@ export class RidesController {
     const result = await this._getMyRidesUseCase.execute(request.user.sub, {
       page: query.page,
       limit: query.limit,
+      timeFilter: query.timeFilter,
+      search: query.search,
     });
 
     return ApiResponseHelper.success(

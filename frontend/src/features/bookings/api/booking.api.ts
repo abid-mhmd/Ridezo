@@ -7,6 +7,11 @@ import type {
   MyBookingsResult,
 } from '../types/booking-types';
 
+export interface MyBookingsFilterParams {
+  timeFilter?: 'all' | 'upcoming' | 'past';
+  search?: string;
+}
+
 const BOOKING_ENDPOINTS = {
   ROOT: '/bookings',
   MY_BOOKINGS: '/bookings/my-bookings',
@@ -33,11 +38,20 @@ export async function createBooking(
 export async function getMyBookings(
   page = 1,
   limit = 10,
+  filters?: MyBookingsFilterParams,
 ): Promise<MyBookingsResult> {
   const queryParams = new URLSearchParams({
     page: String(page),
     limit: String(limit),
   });
+
+  if (filters?.timeFilter && filters.timeFilter !== 'all') {
+    queryParams.set('timeFilter', filters.timeFilter);
+  }
+
+  if (filters?.search?.trim()) {
+    queryParams.set('search', filters.search.trim());
+  }
 
   const response = await apiRequest<ApiResponse<MyBookingsResult>>(
     `${BOOKING_ENDPOINTS.MY_BOOKINGS}?${queryParams.toString()}`,
@@ -45,6 +59,7 @@ export async function getMyBookings(
 
   return response.data;
 }
+
 export async function getDriverBookingRequests(
   page = 1,
   limit = 10,
