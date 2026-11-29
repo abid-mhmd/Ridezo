@@ -14,7 +14,7 @@ import {
 
 const navigationItems = [
   { label: 'Home', to: '/dashboard' },
-  { label: 'Find a Ride', to: '/rides/search' },
+  { label: 'Find a Ride', to: '/dashboard' },
   { label: 'Offer a Ride', to: '/rides/create' },
   { label: 'My Rides', to: '/my-rides' },
   { label: 'Recurring Rides', to: '/recurring-rides' },

@@ -27,6 +27,8 @@ export default function EditProfilePage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
+
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [about, setAbout] = useState('');
@@ -42,6 +44,14 @@ export default function EditProfilePage() {
   const [isPhotoSaving, setIsPhotoSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (photoPreviewUrl) {
+        URL.revokeObjectURL(photoPreviewUrl);
+      }
+    };
+  }, [photoPreviewUrl]);
 
   useEffect(() => {
     let active = true;
@@ -110,6 +120,7 @@ export default function EditProfilePage() {
       setError('First name and last name are required.');
       return;
     }
+
     const normalizedPhone = phone.trim();
 
     if (!/^[6-9]\d{9}$/.test(normalizedPhone)) {
@@ -124,7 +135,7 @@ export default function EditProfilePage() {
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         about: about.trim(),
-        phone: phone.trim(),
+        phone: normalizedPhone,
         languages: languages
           .split(',')
           .map((language) => language.trim())
@@ -165,17 +176,35 @@ export default function EditProfilePage() {
       return;
     }
 
+    // Show immediate local preview while uploading
+    const localPreview = URL.createObjectURL(file);
+    setPhotoPreviewUrl(localPreview);
     setIsPhotoSaving(true);
 
     try {
       const result = await uploadProfilePhoto(file);
 
-      setProfile((current) =>
-        current ? { ...current, profilePhoto: result.profilePhoto } : current,
-      );
+      if (result?.profilePhoto?.startsWith('http')) {
+        setProfile((current) =>
+          current ? { ...current, profilePhoto: result.profilePhoto } : current,
+        );
+        setPhotoPreviewUrl(null);
+      } else {
+        // Backend returned an S3 key; fetch fresh presigned URL
+        const refreshed = await getMyProfile();
+        setProfile((current) =>
+          current
+            ? { ...current, profilePhoto: refreshed.profilePhoto }
+            : refreshed,
+        );
+        if (refreshed.profilePhoto?.startsWith('http')) {
+          setPhotoPreviewUrl(null);
+        }
+      }
 
       setSuccess('Profile photo updated successfully.');
     } catch (err: unknown) {
+      setPhotoPreviewUrl(null);
       setError(
         err instanceof Error ? err.message : 'Unable to upload your photo.',
       );
@@ -196,6 +225,7 @@ export default function EditProfilePage() {
     try {
       await removeProfilePhoto();
 
+      setPhotoPreviewUrl(null);
       setProfile((current) =>
         current ? { ...current, profilePhoto: undefined } : current,
       );
@@ -236,6 +266,8 @@ export default function EditProfilePage() {
     );
   }
 
+  const displayedPhoto = photoPreviewUrl ?? profile.profilePhoto;
+
   return (
     <main className="mx-auto max-w-4xl space-y-6 pb-12">
       <header>
@@ -272,9 +304,10 @@ export default function EditProfilePage() {
 
           <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-center">
             <UserAvatar
+              key={displayedPhoto ?? 'no-photo'}
               firstName={firstName}
               lastName={lastName}
-              profilePhoto={profile.profilePhoto}
+              profilePhoto={displayedPhoto}
               size="profile"
             />
 
@@ -291,22 +324,22 @@ export default function EditProfilePage() {
                   type="button"
                   disabled={isPhotoSaving}
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#8b78ff] px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#7965ed] disabled:opacity-50"
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#8b78ff] px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#7965ed] disabled:opacity-50"
                 >
                   {isPhotoSaving ? (
                     <LoaderCircle size={15} className="animate-spin" />
                   ) : (
                     <Camera size={15} />
                   )}
-                  {profile.profilePhoto ? 'Change photo' : 'Upload photo'}
+                  {displayedPhoto ? 'Change photo' : 'Upload photo'}
                 </button>
 
-                {profile.profilePhoto && (
+                {displayedPhoto && (
                   <button
                     type="button"
                     disabled={isPhotoSaving}
                     onClick={handleRemovePhoto}
-                    className="inline-flex items-center gap-2 rounded-xl border border-[#30394b] px-3.5 py-2.5 text-xs text-[#c7cddd] transition hover:bg-[#202838] disabled:opacity-50"
+                    className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#30394b] px-3.5 py-2.5 text-xs text-[#c7cddd] transition hover:bg-[#202838] disabled:opacity-50"
                   >
                     <Trash2 size={14} />
                     Remove
@@ -420,7 +453,7 @@ export default function EditProfilePage() {
                 onChange={(event) => setLanguages(event.target.value)}
                 placeholder="English, Malayalam, Hindi"
               />
-              <span className="mt-1 block text-[11px] text-[#657086]">
+              <span className="mt-1 block text-right text-[11px] text-[#657086]">
                 Separate languages with commas.
               </span>
             </label>
@@ -522,7 +555,7 @@ export default function EditProfilePage() {
           <button
             type="submit"
             disabled={isSaving}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#8b78ff] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#7965ed] disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#8b78ff] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#7965ed] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isSaving ? (
               <LoaderCircle size={16} className="animate-spin" />

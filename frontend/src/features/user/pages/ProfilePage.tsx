@@ -169,6 +169,7 @@ export default function ProfilePage() {
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
             <div className="relative">
               <UserAvatar
+                key={profile.profilePhoto ?? 'no-photo'}
                 firstName={profile.firstName}
                 lastName={profile.lastName}
                 profilePhoto={profile.profilePhoto}
