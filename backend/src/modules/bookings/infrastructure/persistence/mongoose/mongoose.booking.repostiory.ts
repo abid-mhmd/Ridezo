@@ -74,24 +74,51 @@ export class MongooseBookingRepository
     query: ListBookingsQuery,
   ): Promise<{ bookings: BookingEntity[]; total: number }> {
     if (!Types.ObjectId.isValid(passengerId)) {
-      return {
-        bookings: [],
-        total: 0,
+      return { bookings: [], total: 0 };
+    }
+
+    const filter: Record<string, unknown> = {
+      passengerId: new Types.ObjectId(passengerId),
+    };
+
+    if (query.timeFilter === 'upcoming') {
+      filter.status = {
+        $in: [BookingStatus.PENDING, BookingStatus.ACCEPTED],
+      };
+    } else if (query.timeFilter === 'past') {
+      filter.status = {
+        $in: [
+          BookingStatus.COMPLETED,
+          BookingStatus.CANCELLED,
+          BookingStatus.REJECTED,
+        ],
       };
     }
 
-    const passengerObjectId = new Types.ObjectId(passengerId);
+    if (query.search?.trim()) {
+      const escaped = query.search
+        .trim()
+        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(escaped, 'i');
+
+      filter.$or = [
+        { 'rideSnapshot.origin.name': regex },
+        { 'rideSnapshot.origin.address': regex },
+        { 'rideSnapshot.destination.name': regex },
+        { 'rideSnapshot.destination.address': regex },
+      ];
+    }
+
     const skip = (query.page - 1) * query.limit;
 
     const [documents, total] = await Promise.all([
       this.model
-        .find({ passengerId: passengerObjectId })
+        .find(filter)
         .sort({ createdAt: -1, _id: -1 })
         .skip(skip)
         .limit(query.limit)
         .exec(),
-
-      this.model.countDocuments({ passengerId: passengerObjectId }).exec(),
+      this.model.countDocuments(filter).exec(),
     ]);
 
     return {

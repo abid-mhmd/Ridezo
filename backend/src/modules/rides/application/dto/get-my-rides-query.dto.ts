@@ -1,5 +1,15 @@
 import { Type } from 'class-transformer';
-import { IsInt, Max, Min } from 'class-validator';
+import {
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
+
+export type MyRidesTimeFilter = 'all' | 'upcoming' | 'past';
 
 export class GetMyRidesQueryDto {
   @Type(() => Number)
@@ -12,4 +22,13 @@ export class GetMyRidesQueryDto {
   @Min(1)
   @Max(50)
   limit: number = 10;
+
+  @IsOptional()
+  @IsIn(['all', 'upcoming', 'past'])
+  timeFilter?: MyRidesTimeFilter;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  search?: string;
 }

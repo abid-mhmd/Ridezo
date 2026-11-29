@@ -21,6 +21,8 @@ export type UpdateRideData = Partial<
 export interface ListRidesQuery {
   page: number;
   limit: number;
+  timeFilter?: 'all' | 'upcoming' | 'past';
+  search?: string;
 }
 
 export interface AdminListRidesQuery {

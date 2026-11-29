@@ -1,7 +1,24 @@
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, Min, Max } from 'class-validator';
+import {
+  IsInt,
+  IsOptional,
+  Min,
+  Max,
+  IsString,
+  MaxLength,
+  IsIn,
+} from 'class-validator';
 
 export class GetMyBookingsQueryDto {
+  @IsOptional()
+  @IsIn(['all', 'upcoming', 'past'])
+  timeFilter?: 'all' | 'upcoming' | 'past';
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  search?: string;
+
   @IsOptional()
   @Type(() => Number)
   @IsInt()
