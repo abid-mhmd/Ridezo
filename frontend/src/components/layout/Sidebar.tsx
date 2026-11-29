@@ -33,7 +33,7 @@ const navigationGroups = [
     title: 'Navigation',
     items: [
       { label: 'Home', to: '/dashboard', icon: Home },
-      { label: 'Find a Ride', to: '/rides/search', icon: Search },
+      { label: 'Find a Ride', to: '/dashboard', icon: Search },
       { label: 'Offer a Ride', to: '/rides/create', icon: CirclePlus },
       { label: 'My Rides', to: '/my-rides', icon: Map },
       { label: 'Recurring Rides', to: '/recurring-rides', icon: RefreshCw },
