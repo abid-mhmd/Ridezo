@@ -1,5 +1,20 @@
 import { BookingStatus } from '../enums/booking.enums';
 
+
+export type PassengerGender = 'male' | 'female' | 'other';
+
+export interface BookingPassengerDetail {
+  name?: string;
+  gender: PassengerGender;
+  age: number;
+}
+
+export interface CoPassengerGenderSummary {
+  totalBooked: number;
+  male: number;
+  female: number;
+  other: number;
+}
 export interface BookingDriverSnapshot {
   firstName: string;
   lastName: string;
@@ -53,6 +68,7 @@ export interface BookingEntity {
   driverSnapshot: BookingDriverSnapshot;
   vehicleSnapshot: BookingVehicleSnapshot;
   rideSnapshot: BookingRideSnapshot;
+  passengers: BookingPassengerDetail[];
   message?: string;
   rejectionReason?: string;
   status: BookingStatus;

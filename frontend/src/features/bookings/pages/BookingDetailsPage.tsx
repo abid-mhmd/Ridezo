@@ -471,7 +471,34 @@ export default function BookingDetailsPage() {
               </div>
             </div>
           )}
-
+          {booking.passengers && booking.passengers.length > 0 && (
+            <>
+              <div className="h-px bg-[#252e3e]" />
+              <div>
+                <h3 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-gray-300">
+                  Travellers ({booking.passengers.length})
+                </h3>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {booking.passengers.map((p, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-center justify-between rounded-xl border border-[#252e3e] bg-[#080b12] px-3 py-2 text-xs"
+                    >
+                      <span className="font-medium text-white">
+                        {p.name ||
+                          (idx === 0
+                            ? 'Primary Passenger'
+                            : `Co-Passenger ${idx + 1}`)}
+                      </span>
+                      <span className="text-[11px] capitalize text-[#36e0c0]">
+                        {p.gender} · {p.age} yrs
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
           <div className="h-px bg-[#252e3e]" />
 
           <div>

@@ -1,5 +1,12 @@
 export type BookingStatus =
   'pending' | 'accepted' | 'rejected' | 'cancelled' | 'completed';
+export type PassengerGender = 'male' | 'female' | 'other';
+
+export interface BookingPassengerDetail {
+  name?: string;
+  gender: PassengerGender;
+  age: number;
+}
 
 export interface BookingLocationSnapshot {
   placeId: string;
@@ -56,6 +63,7 @@ export interface Booking {
   driverSnapshot: BookingDriverSnapshot;
   vehicleSnapshot: BookingVehicleSnapshot;
   rideSnapshot: BookingRideSnapshot;
+  passengers?: BookingPassengerDetail[];
 
   message?: string;
   rejectionReason?: string;
@@ -69,6 +77,7 @@ export interface CreateBookingPayload {
   rideId: string;
   seatsRequested: number;
   message?: string;
+  passengers: BookingPassengerDetail[];
 }
 
 export interface MyBookingsResult {
