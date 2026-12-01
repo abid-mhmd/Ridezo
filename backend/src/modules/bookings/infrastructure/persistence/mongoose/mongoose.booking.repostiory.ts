@@ -7,7 +7,10 @@ import type {
   ListBookingsQuery,
   UpdateBookingStatusData,
 } from '../../../domain/repositories/booking.repository';
-import type { BookingEntity } from '../../../domain/entities/booking.entity';
+import type {
+  BookingEntity,
+  CoPassengerGenderSummary,
+} from '../../../domain/entities/booking.entity';
 import { BookingStatus } from '../../../domain/enums/booking.enums';
 import { Booking, type BookingDocument } from './booking.schema';
 import { BaseMongooseRepository } from '../../../../../infrastructure/persistence/mongoose/base-mongoose.repository';
@@ -243,6 +246,46 @@ export class MongooseBookingRepository
     };
   }
 
+  async getConfirmedCoPassengerSummary(
+    rideId: string,
+  ): Promise<CoPassengerGenderSummary> {
+    const summary: CoPassengerGenderSummary = {
+      totalBooked: 0,
+      male: 0,
+      female: 0,
+      other: 0,
+    };
+
+    if (!Types.ObjectId.isValid(rideId)) {
+      return summary;
+    }
+
+    const bookings = await this.model
+      .find({
+        rideId: new Types.ObjectId(rideId),
+        status: BookingStatus.ACCEPTED,
+      })
+      .select('passengers seatsRequested')
+      .lean()
+      .exec();
+
+    for (const booking of bookings) {
+      const list = booking.passengers ?? [];
+      if (list.length > 0) {
+        for (const p of list) {
+          summary.totalBooked += 1;
+          if (p.gender === 'male') summary.male += 1;
+          else if (p.gender === 'female') summary.female += 1;
+          else summary.other += 1;
+        }
+      } else {
+        summary.totalBooked += booking.seatsRequested ?? 0;
+      }
+    }
+
+    return summary;
+  }
+
   private toEntity(booking: BookingDocument): BookingEntity {
     const plain = booking.toObject();
 
@@ -277,6 +320,7 @@ export class MongooseBookingRepository
       },
 
       message: plain.message,
+      passengers: plain.passengers ?? [],
       rejectionReason: plain.rejectionReason,
       status: plain.status,
       createdAt: plain.createdAt,

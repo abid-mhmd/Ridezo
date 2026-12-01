@@ -41,6 +41,12 @@ export interface RideVehicleSummary {
   vehiclePhoto: string;
   verificationStatus: string;
 }
+export interface CoPassengerSummary {
+  totalBooked: number;
+  male: number;
+  female: number;
+  other: number;
+}
 
 export interface Ride {
   id: string;
@@ -52,7 +58,9 @@ export interface Ride {
   destination: RideLocation;
   stops: RideLocation[];
   departureTime: string;
+  estimatedArrivalTime?: string;
   totalSeats: number;
+  coPassengerSummary?: CoPassengerSummary;
   availableSeats: number;
   pricePerSeat: number;
   preferences: RidePreferences;
@@ -91,6 +99,7 @@ export interface CreateRidePayload {
   destination: RideLocation;
   stops: RideLocation[];
   departureTime: string;
+  estimatedArrivalTime?: string;
   totalSeats: number;
   pricePerSeat: number;
   preferences: RidePreferences;

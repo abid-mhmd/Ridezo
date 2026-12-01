@@ -29,12 +29,20 @@ export class RideVehicleSummaryDto {
   verificationStatus: string;
 }
 
+export class CoPassengerSummaryDto {
+  totalBooked: number;
+  male: number;
+  female: number;
+  other: number;
+}
+
 export class RideResponseDto {
   id: string;
   driverId: string;
   vehicleId: string;
   driver?: RideDriverSummaryDto;
   vehicle?: RideVehicleSummaryDto;
+  coPassengerSummary?: CoPassengerSummaryDto;
   origin: {
     placeId: string;
     name: string;
@@ -63,6 +71,7 @@ export class RideResponseDto {
     };
   }[];
   departureTime: Date;
+  estimatedArrivalTime?: Date;
   totalSeats: number;
   availableSeats: number;
   pricePerSeat: number;

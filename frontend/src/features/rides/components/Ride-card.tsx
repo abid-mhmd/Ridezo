@@ -23,6 +23,18 @@ interface RideCardProps {
   isSaved?: boolean;
 }
 
+function formatDuration(startDate: Date, endDate: Date | null): string {
+  if (!endDate) return '';
+  const diffMs = endDate.getTime() - startDate.getTime();
+  if (Number.isNaN(diffMs) || diffMs <= 0) return '';
+
+  const totalMinutes = Math.round(diffMs / 60000);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+
+  return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+}
+
 export default function RideCard({
   ride,
   onViewDetails,
@@ -30,6 +42,13 @@ export default function RideCard({
   isSaved = false,
 }: RideCardProps) {
   const departureDate = new Date(ride.departureTime);
+  const arrivalDate = ride.estimatedArrivalTime
+    ? new Date(ride.estimatedArrivalTime)
+    : null;
+  const validArrivalDate =
+    arrivalDate && !Number.isNaN(arrivalDate.getTime()) ? arrivalDate : null;
+
+  const durationLabel = formatDuration(departureDate, validArrivalDate);
 
   const formatTime = (date: Date) =>
     date.toLocaleTimeString('en-IN', {
@@ -155,14 +174,30 @@ export default function RideCard({
         </div>
       </div>
 
-      {/* Price and Bookmark */}
-      <div className="mt-2 flex items-center justify-between border-t border-[#252e3e] pt-2">
-        <div className="flex items-center gap-1.5 text-[10px] text-[#929bad]">
+      {/* Date, Time, Arrival & Price */}
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#252e3e] pt-2">
+        <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-[#929bad]">
           <CalendarDays size={11} className="text-[#8b78ff]" />
-          {formatDate(departureDate)}
+          <span>{formatDate(departureDate)}</span>
           <span className="text-gray-600">·</span>
           <Clock size={11} className="text-[#8b78ff]" />
-          {formatTime(departureDate)}
+          <span className="font-medium text-white">
+            {formatTime(departureDate)}
+          </span>
+
+          {validArrivalDate && (
+            <>
+              <span className="text-[#8b78ff]">→</span>
+              <span className="font-medium text-[#36e0c0]">
+                {formatTime(validArrivalDate)}
+              </span>
+              {durationLabel && (
+                <span className="rounded bg-[#080b12] px-1.5 py-0.5 text-[9px] text-[#929bad]">
+                  {durationLabel}
+                </span>
+              )}
+            </>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
@@ -195,7 +230,6 @@ export default function RideCard({
 
       {/* Journey Route */}
       <div className="mt-2 rounded-xl border border-[#252e3e] bg-[#080b12] p-2.5">
-        {/* Origin and Destination */}
         <div className="flex items-center justify-between gap-2">
           {/* Origin */}
           <div className="min-w-0 flex-1">
@@ -223,7 +257,9 @@ export default function RideCard({
           {/* Destination */}
           <div className="min-w-0 flex-1 text-right">
             <div className="flex items-center justify-end gap-1.5 text-[9px] font-bold uppercase tracking-wider text-[#8b78ff]">
-              Destination
+              {validArrivalDate
+                ? `Est. ${formatTime(validArrivalDate)}`
+                : 'Destination'}
               <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#8b78ff]" />
             </div>
 

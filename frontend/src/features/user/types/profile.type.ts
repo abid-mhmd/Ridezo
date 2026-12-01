@@ -1,5 +1,6 @@
 import type { IdentityVerificationInfo } from '../../identity-verification/types/identity-verification.types';
 
+export type Gender = 'male' | 'female' | 'other' | 'prefer-not-to-say';
 export interface UserPreferences {
   smoking?: 'non-smoking' | 'smoking-allowed' | 'no-preference';
   pets?: 'allowed' | 'not-allowed' | 'no-preference';
@@ -14,6 +15,8 @@ export interface UserProfile {
   about?: string;
   email: string;
   phone?: string;
+  gender?: Gender;
+  dateOfBirth?: string;
   profilePhoto?: string;
   languages: string[];
   preferences?: UserPreferences;
@@ -39,6 +42,8 @@ export interface UpdateProfilePayload {
   about?: string;
   phone?: string;
   languages?: string[];
+  gender?: Gender;
+  dateOfBirth?: string;
   location?: { city?: string; state?: string };
   preferences?: UserProfile['preferences'];
 }

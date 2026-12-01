@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { CarFront, UploadCloud, X, CheckCircle2 } from 'lucide-react';
 
@@ -51,18 +51,27 @@ export default function VehicleForm({
   const [submitError, setSubmitError] = useState('');
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [photoPreviewUrl, setPhotoPreviewUrl] = useState(
-    initialValues?.vehiclePhoto ?? '',
-  );
-  const previewUrlRef = useRef<string | null>(null);
+  const [uploadedPhotoUrl, setUploadedPhotoUrl] = useState('');
+  const [photoLoadError, setPhotoLoadError] = useState(false);
+  const objectUrlRef = useRef<string | null>(null);
+
+  const objectPreviewUrl = useMemo(() => {
+    if (!selectedFile) return '';
+    return URL.createObjectURL(selectedFile);
+  }, [selectedFile]);
 
   useEffect(() => {
+    objectUrlRef.current = objectPreviewUrl || null;
     return () => {
-      if (previewUrlRef.current) {
-        URL.revokeObjectURL(previewUrlRef.current);
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current);
+        objectUrlRef.current = null;
       }
     };
-  }, []);
+  }, [objectPreviewUrl]);
+
+  const photoPreviewUrl =
+    uploadedPhotoUrl || objectPreviewUrl || initialValues?.vehiclePhoto || '';
 
   const handleChange = (
     event: ChangeEvent<HTMLInputElement | HTMLSelectElement>,
@@ -96,26 +105,15 @@ export default function VehicleForm({
     }
 
     setSubmitError('');
-
-    if (previewUrlRef.current) {
-      URL.revokeObjectURL(previewUrlRef.current);
-    }
-
-    const objectUrl = URL.createObjectURL(file);
-
-    previewUrlRef.current = objectUrl;
-    setPhotoPreviewUrl(objectUrl);
+    setUploadedPhotoUrl('');
+    setPhotoLoadError(false);
     setSelectedFile(file);
   };
 
   const removePhoto = () => {
-    if (previewUrlRef.current) {
-      URL.revokeObjectURL(previewUrlRef.current);
-      previewUrlRef.current = null;
-    }
-
     setSelectedFile(null);
-    setPhotoPreviewUrl('');
+    setUploadedPhotoUrl('');
+    setPhotoLoadError(false);
     setValues((previous) => ({ ...previous, vehiclePhoto: '' }));
   };
 
@@ -146,17 +144,17 @@ export default function VehicleForm({
 
       let vehiclePhoto: string | undefined;
 
-      // Upload selected image to S3.
       if (selectedFile) {
         const uploaded = await uploadVehiclePhoto(selectedFile);
 
         vehiclePhoto = uploaded.vehiclePhoto;
 
-        // Keep the preview URL for display.
-        setPhotoPreviewUrl(uploaded.vehiclePhoto);
+        if (uploaded.vehiclePhoto?.startsWith('http')) {
+          setUploadedPhotoUrl(uploaded.vehiclePhoto);
+          setPhotoLoadError(false);
+        }
       }
 
-      // Exclude the display URL from the API payload.
       const vehicleDetails = { ...result.data };
       delete vehicleDetails.vehiclePhoto;
 
@@ -182,6 +180,8 @@ export default function VehicleForm({
     errors[field] ? (
       <p className="mt-1 text-[11px] text-red-400">{errors[field]}</p>
     ) : null;
+
+  const hasValidPreview = Boolean(photoPreviewUrl) && !photoLoadError;
 
   return (
     <form
@@ -340,17 +340,19 @@ export default function VehicleForm({
             </p>
           </div>
 
-          {photoPreviewUrl ? (
-            <div className="relative overflow-hidden rounded-lg border border-[#252e3e]">
+          {hasValidPreview ? (
+            <div className="relative flex h-56 w-full items-center justify-center overflow-hidden rounded-lg border border-[#252e3e] bg-[#080b12]">
               <img
+                key={photoPreviewUrl}
                 src={photoPreviewUrl}
                 alt="Vehicle preview"
-                className="aspect-[2/1] w-full object-cover"
+                onError={() => setPhotoLoadError(true)}
+                className="h-full w-full object-contain"
               />
               <button
                 type="button"
                 onClick={removePhoto}
-                className="absolute right-2 top-2 rounded-lg bg-black/70 p-2 text-white hover:bg-red-500"
+                className="absolute right-2 top-2 cursor-pointer rounded-lg bg-black/70 p-2 text-white hover:bg-red-500"
                 title="Remove photo"
               >
                 <X size={15} />
@@ -410,12 +412,14 @@ export default function VehicleForm({
             <span className="text-[10px] text-[#36e0c0]">LIVE PREVIEW</span>
           </div>
 
-          <div className="flex h-36 items-center justify-center bg-[#080b12]">
-            {photoPreviewUrl ? (
+          <div className="flex h-40 items-center justify-center overflow-hidden bg-[#080b12]">
+            {hasValidPreview ? (
               <img
+                key={`summary-${photoPreviewUrl}`}
                 src={photoPreviewUrl}
                 alt="Vehicle preview"
-                className="h-full w-full object-cover"
+                onError={() => setPhotoLoadError(true)}
+                className="h-full w-full object-contain"
               />
             ) : (
               <CarFront

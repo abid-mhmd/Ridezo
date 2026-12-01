@@ -3,6 +3,13 @@ export enum UserRole {
   ADMIN = 'admin',
 }
 
+export enum Gender {
+  MALE = 'male',
+  FEMALE = 'female',
+  OTHER = 'other',
+  PREFER_NOT_TO_SAY = 'prefer-not-to-say',
+}
+
 export enum AccountStatus {
   ACTIVE = 'active',
   SUSPENDED = 'suspended',

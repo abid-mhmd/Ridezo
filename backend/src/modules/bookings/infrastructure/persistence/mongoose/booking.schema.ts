@@ -5,6 +5,7 @@ import type {
   BookingDriverSnapshot,
   BookingVehicleSnapshot,
   BookingRideSnapshot,
+  BookingPassengerDetail,
 } from '../../../domain/entities/booking.entity';
 
 export type BookingDocument = HydratedDocument<Booking>;
@@ -48,6 +49,31 @@ class BookingSnapshotLocation {
 
 const BookingSnapshotLocationSchema = SchemaFactory.createForClass(
   BookingSnapshotLocation,
+);
+
+@Schema({ _id: false })
+class BookingPassengerDetailSchemaClass {
+  @Prop({ type: String, trim: true, maxlength: 60 })
+  name?: string;
+
+  @Prop({
+    type: String,
+    enum: ['male', 'female', 'other'],
+    required: true,
+  })
+  gender: 'male' | 'female' | 'other';
+
+  @Prop({
+    type: Number,
+    required: true,
+    min: 1,
+    max: 120,
+  })
+  age: number;
+}
+
+const BookingPassengerDetailSchema = SchemaFactory.createForClass(
+  BookingPassengerDetailSchemaClass,
 );
 
 @Schema({
@@ -141,6 +167,13 @@ export class Booking {
     _id: false,
   })
   vehicleSnapshot: BookingVehicleSnapshot;
+
+  @Prop({
+    type: [BookingPassengerDetailSchema],
+    default: [],
+  })
+  passengers: BookingPassengerDetail[];
+
   @Prop({
     type: {
       origin: {

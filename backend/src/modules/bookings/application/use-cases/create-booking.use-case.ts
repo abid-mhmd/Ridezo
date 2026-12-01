@@ -65,6 +65,13 @@ export class RideDetailsUnavailableError extends Error {
   }
 }
 
+export class InvalidPassengerDetailsError extends Error {
+  constructor() {
+    super('Gender and age must be provided for every requested seat.');
+    this.name = 'InvalidPassengerDetailsError';
+  }
+}
+
 @Injectable()
 export class CreateBookingUseCase implements ICreateBookingUseCase {
   constructor(
@@ -106,6 +113,10 @@ export class CreateBookingUseCase implements ICreateBookingUseCase {
       throw new InsufficientSeatsError();
     }
 
+    if (!dto.passengers || dto.passengers.length !== dto.seatsRequested) {
+      throw new InvalidPassengerDetailsError();
+    }
+
     const existingBooking =
       await this.bookingRepository.findActiveByPassengerAndRide(
         passengerId,
@@ -132,6 +143,11 @@ export class CreateBookingUseCase implements ICreateBookingUseCase {
       totalPrice: totalPrice.getAmount(),
       message: dto.message,
       status: BookingStatus.PENDING,
+      passengers: dto.passengers.map((p) => ({
+        ...(p.name?.trim() && { name: p.name.trim() }),
+        gender: p.gender,
+        age: p.age,
+      })),
 
       driverSnapshot: {
         firstName: ride.driver.firstName,

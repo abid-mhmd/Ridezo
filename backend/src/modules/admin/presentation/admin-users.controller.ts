@@ -61,6 +61,9 @@ export class AdminUsersController {
       page: query.page,
       limit: query.limit,
       search: query.search,
+      accountStatus: query.accountStatus,
+      kycStatus: query.kycStatus,
+      emailVerified: query.emailVerified,
     });
 
     return ApiResponseHelper.paginated(

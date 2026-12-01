@@ -146,6 +146,17 @@ export class CreateRideUseCase implements ICreateRideUseCase {
       throw new InvalidDepartureTimeError();
     }
 
+    let estimatedArrivalTime: Date | undefined;
+    if (dto.estimatedArrivalTime) {
+      estimatedArrivalTime = new Date(dto.estimatedArrivalTime);
+      if (
+        Number.isNaN(estimatedArrivalTime.getTime()) ||
+        estimatedArrivalTime.getTime() <= departureTime.getTime()
+      ) {
+        throw new InvalidDepartureTimeError();
+      }
+    }
+
     // 6. Validate locations
     if (dto.origin.placeId === dto.destination.placeId) {
       throw new InvalidRideLocationsError();
@@ -159,6 +170,7 @@ export class CreateRideUseCase implements ICreateRideUseCase {
       destination: dto.destination,
       stops: dto.stops ?? [],
       departureTime,
+      ...(estimatedArrivalTime && { estimatedArrivalTime }),
       totalSeats: dto.totalSeats,
       availableSeats: dto.totalSeats,
       pricePerSeat: dto.pricePerSeat,

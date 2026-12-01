@@ -80,6 +80,10 @@ export class CreateRideDto {
   @IsDateString()
   departureTime: string;
 
+  @IsOptional()
+  @IsDateString()
+  estimatedArrivalTime?: string;
+
   @IsNumber()
   @Min(1)
   totalSeats: number;

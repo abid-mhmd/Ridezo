@@ -147,6 +147,9 @@ export class Ride {
   })
   departureTime: Date;
 
+  @Prop({ type: Date })
+  estimatedArrivalTime?: Date;
+
   @Prop({
     type: Number,
     required: true,

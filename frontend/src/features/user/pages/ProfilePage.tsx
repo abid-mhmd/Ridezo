@@ -3,18 +3,22 @@ import { Link } from 'react-router-dom';
 import {
   BadgeCheck,
   CalendarDays,
+  CarFront,
   CircleAlert,
+  Edit3,
+  Globe,
   Mail,
   MapPin,
   Phone,
   ShieldCheck,
   Star,
   UserRound,
-  Edit3,
 } from 'lucide-react';
 import ReviewCard from '../../../components/ReviewCard';
 import { getMyProfile } from '../api/profile.api';
 import type { UserProfile } from '../types/profile.type';
+import { getMyVehicles } from '../../vehicles/api/vehicle.api';
+import type { Vehicle } from '../../vehicles/types/vehicle.types';
 import UserAvatar from '../../../components/UserAvatar';
 import VerificationStatus from '../../../components/VerificationStatus';
 import PreferenceItem from '../../../components/PrefrerenceItem';
@@ -43,13 +47,57 @@ function formatShortDate(value?: string): string {
   }).format(parsed);
 }
 
+function calculateAge(dob?: string): number | null {
+  if (!dob) return null;
+  const birth = new Date(dob);
+  if (Number.isNaN(birth.getTime())) return null;
+
+  const today = new Date();
+  let age = today.getFullYear() - birth.getFullYear();
+  const monthDiff = today.getMonth() - birth.getMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+    age--;
+  }
+  return age >= 0 ? age : null;
+}
+
+function formatGender(gender?: string): string {
+  if (!gender) return '';
+  if (gender === 'prefer-not-to-say') return 'Prefer not to say';
+  return gender.charAt(0).toUpperCase() + gender.slice(1);
+}
+
 function formatStatusLabel(status?: string): string {
   if (!status) return 'Completed';
   return status.charAt(0).toUpperCase() + status.slice(1).replace('_', ' ');
 }
 
+function getVehicleBadgeStyle(status?: string): {
+  label: string;
+  classes: string;
+} {
+  const normalized = status?.toLowerCase();
+  if (normalized === 'approved' || normalized === 'verified') {
+    return {
+      label: 'Verified',
+      classes: 'bg-[#36e0c0]/10 text-[#36e0c0]',
+    };
+  }
+  if (normalized === 'rejected') {
+    return {
+      label: 'Rejected',
+      classes: 'bg-rose-500/10 text-rose-400',
+    };
+  }
+  return {
+    label: 'Pending',
+    classes: 'bg-amber-500/10 text-amber-400',
+  };
+}
+
 export default function ProfilePage() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [recentRides, setRecentRides] = useState<RecentRideItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -60,11 +108,14 @@ export default function ProfilePage() {
 
     async function loadProfile() {
       try {
-        const user = await getMyProfile();
+        const [user, userVehicles] = await Promise.all([
+          getMyProfile(),
+          getMyVehicles().catch(() => [] as Vehicle[]),
+        ]);
 
         if (!isMounted) return;
         setProfile(user);
-
+        setVehicles(userVehicles.filter((v) => v.isActive));
         setRecentRides([]);
       } catch (err: unknown) {
         if (isMounted) {
@@ -124,7 +175,7 @@ export default function ProfilePage() {
 
           <div>
             <h1 className="font-semibold text-white">
-              Couldn't load your profile
+              Couldn&apos;t load your profile
             </h1>
 
             <p className="mt-2 text-sm text-[#929bad]">
@@ -149,6 +200,12 @@ export default function ProfilePage() {
   const kycStatus =
     profile.identityVerification?.status ??
     (profile.idVerified ? 'verified' : 'not_started');
+
+  const age = calculateAge(profile.dateOfBirth);
+  const genderLabel = formatGender(profile.gender);
+  const demographicText = [genderLabel, age !== null ? `${age} yrs` : '']
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 pb-12">
@@ -215,17 +272,24 @@ export default function ProfilePage() {
                   Member since {formatShortDate(profile.createdAt)}
                 </span>
 
-                <span className="flex items-center gap-1.5">
-                  <UserRound size={14} className="text-[#8b78ff]" />
-                  {profile.languages?.length > 0
-                    ? profile.languages.join(', ')
-                    : ''}
-                </span>
+                {demographicText && (
+                  <span className="flex items-center gap-1.5">
+                    <UserRound size={14} className="text-[#8b78ff]" />
+                    {demographicText}
+                  </span>
+                )}
+
+                {profile.languages?.length > 0 && (
+                  <span className="flex items-center gap-1.5">
+                    <Globe size={14} className="text-[#8b78ff]" />
+                    {profile.languages.join(', ')}
+                  </span>
+                )}
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex shrink-0 items-center gap-2.5">
             <Link
               to="/profile/edit"
               className="inline-flex items-center gap-2 rounded-xl bg-[#8b78ff] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#7965ed]"
@@ -260,15 +324,17 @@ export default function ProfilePage() {
           </div>
 
           <div>
-            <p className="text-base font-bold text-white">{profile.status}</p>
+            <p className="text-base font-bold capitalize text-white">
+              {profile.status}
+            </p>
             <p className="mt-0.5 text-[11px] text-[#929bad]">Profile Status</p>
           </div>
 
           <div>
-            <p className="text-base font-bold text-white">100%</p>
-            <p className="mt-0.5 text-[11px] text-[#929bad]">
-              Profile verification
+            <p className="text-base font-bold text-white">
+              {profile.dateOfBirth ? formatShortDate(profile.dateOfBirth) : '—'}
             </p>
+            <p className="mt-0.5 text-[11px] text-[#929bad]">Date of birth</p>
           </div>
         </div>
       </section>
@@ -328,7 +394,7 @@ export default function ProfilePage() {
               <h2 className="text-sm font-semibold text-white">
                 Traveller Reviews
               </h2>
-              <span className="text-xs text-[#b6a8ff] cursor-pointer hover:underline">
+              <span className="cursor-pointer text-xs text-[#b6a8ff] hover:underline">
                 View all {profile.reviewCount} →
               </span>
             </div>
@@ -385,7 +451,7 @@ export default function ProfilePage() {
                       Phone Number
                     </p>
                     <p className="text-[10px] text-[#929bad]">
-                      {profile.phone}
+                      {profile.phone || 'Not added'}
                     </p>
                   </div>
                 </div>
@@ -435,7 +501,7 @@ export default function ProfilePage() {
               </h2>
               <Link
                 to="/profile/edit"
-                className="text-xs text-[#b6a8ff] cursor-pointer hover:underline"
+                className="cursor-pointer text-xs text-[#b6a8ff] hover:underline"
               >
                 Edit
               </Link>
@@ -464,7 +530,7 @@ export default function ProfilePage() {
             </div>
           </section>
 
-          {/* Registered Vehicles */}
+          {/* Registered Vehicles (Dynamic) */}
           <section className="rounded-2xl border border-[#252e3e] bg-[#111722] p-5">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold text-white">
@@ -478,23 +544,56 @@ export default function ProfilePage() {
               </Link>
             </div>
 
-            <div className="mt-4 rounded-xl border border-[#252e3e] bg-[#080b12] p-4">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-xs font-bold text-white">
-                    Hyundai i20 (Asta)
+            <div className="mt-4 space-y-3">
+              {vehicles.length > 0 ? (
+                vehicles.map((vehicle) => {
+                  const badge = getVehicleBadgeStyle(
+                    vehicle.verificationStatus,
+                  );
+
+                  return (
+                    <div
+                      key={vehicle.id}
+                      className="rounded-xl border border-[#252e3e] bg-[#080b12] p-4"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="text-xs font-bold text-white">
+                            {vehicle.brand} {vehicle.model} ({vehicle.year})
+                          </p>
+                          <p className="mt-1 font-mono text-[11px] text-[#929bad]">
+                            {vehicle.registrationNumber} • {vehicle.color}
+                          </p>
+                        </div>
+
+                        <span
+                          className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${badge.classes}`}
+                        >
+                          {badge.label}
+                        </span>
+                      </div>
+
+                      <p className="mt-3 text-[11px] text-[#657086]">
+                        {vehicle.seatCapacity} seats ·{' '}
+                        <span className="capitalize">{vehicle.fuelType}</span>
+                      </p>
+                    </div>
+                  );
+                })
+              ) : (
+                <div className="flex flex-col items-center rounded-xl border border-[#252e3e] bg-[#080b12] p-5 text-center">
+                  <CarFront size={24} className="text-[#657086]" />
+                  <p className="mt-2 text-xs text-[#929bad]">
+                    No active vehicles registered yet.
                   </p>
-                  <p className="mt-1 font-mono text-[11px] text-[#929bad]">
-                    KL 14 AB 9821 • Silver Grey
-                  </p>
+                  <Link
+                    to="/vehicles/add"
+                    className="mt-3 rounded-lg border border-[#8b78ff]/40 bg-[#8b78ff]/10 px-3 py-1.5 text-[11px] font-semibold text-[#b6a8ff] transition hover:bg-[#8b78ff]/20"
+                  >
+                    Add Vehicle
+                  </Link>
                 </div>
-                <span className="rounded-full bg-[#36e0c0]/10 px-2 py-0.5 text-[10px] font-medium text-[#36e0c0]">
-                  Verified
-                </span>
-              </div>
-              <p className="mt-3 text-[11px] text-[#657086]">
-                4 seats available for carpooling
-              </p>
+              )}
             </div>
           </section>
         </div>

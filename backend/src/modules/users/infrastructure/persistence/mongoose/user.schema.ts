@@ -9,6 +9,7 @@ import {
   ClimateControlPreference,
   PetPreference,
   IdentityDocumentType,
+  Gender,
 } from '../../../domain/enums/user.enums';
 
 export type UserDocument = HydratedDocument<User> & {
@@ -223,6 +224,16 @@ export class User {
     trim: true,
   })
   googleId: string;
+
+  @Prop({
+    type: String,
+    enum: Object.values(Gender),
+    default: undefined,
+  })
+  gender?: Gender;
+
+  @Prop({ type: Date, default: null })
+  dateOfBirth?: Date | null;
 
   @Prop()
   createdAt: Date;

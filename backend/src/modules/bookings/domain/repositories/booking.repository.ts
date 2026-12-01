@@ -1,5 +1,8 @@
 import { BookingStatus } from '../enums/booking.enums';
-import type { BookingEntity } from '../entities/booking.entity';
+import type {
+  BookingEntity,
+  CoPassengerGenderSummary,
+} from '../entities/booking.entity';
 
 export const BOOKING_REPOSITORY = Symbol('BOOKING_REPOSITORY');
 
@@ -59,4 +62,8 @@ export interface IBookingRepository {
     bookings: BookingEntity[];
     total: number;
   }>;
+
+  getConfirmedCoPassengerSummary(
+    rideId: string,
+  ): Promise<CoPassengerGenderSummary>;
 }

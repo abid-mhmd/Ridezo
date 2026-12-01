@@ -73,12 +73,31 @@ export class UpdateRideUseCase implements IUpdateRideUseCase {
       throw new InvalidRideLocationsError();
     }
 
+    const effectiveDeparture = dto.departureTime
+      ? new Date(dto.departureTime)
+      : new Date(existingRide.departureTime);
+
+    if (dto.estimatedArrivalTime) {
+      const arrivalDate = new Date(dto.estimatedArrivalTime);
+      if (
+        Number.isNaN(arrivalDate.getTime()) ||
+        arrivalDate.getTime() <= effectiveDeparture.getTime()
+      ) {
+        throw new InvalidDepartureTimeError();
+      }
+    }
+
     const updateData: UpdateRideData = {
       ...(dto.origin && { origin: dto.origin }),
       ...(dto.destination && { destination: dto.destination }),
       ...(dto.stops && { stops: dto.stops }),
       ...(dto.departureTime && {
         departureTime: new Date(dto.departureTime),
+      }),
+      ...(dto.estimatedArrivalTime !== undefined && {
+        estimatedArrivalTime: dto.estimatedArrivalTime
+          ? new Date(dto.estimatedArrivalTime)
+          : undefined,
       }),
       ...(dto.pricePerSeat !== undefined && {
         pricePerSeat: dto.pricePerSeat,

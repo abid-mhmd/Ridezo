@@ -1,6 +1,8 @@
 import type { IdentityVerificationInfo } from '../../../identity-verification/types/identity-verification.types';
 
 export type AccountStatus = 'active' | 'suspended' | 'deactivated';
+export type KycStatusFilter =
+  'not_started' | 'pending' | 'verified' | 'rejected';
 
 export interface AdminUserListItem {
   id: string;
@@ -32,6 +34,9 @@ export interface AdminUserListParams {
   page: number;
   limit: number;
   search?: string;
+  accountStatus?: AccountStatus;
+  kycStatus?: KycStatusFilter;
+  emailVerified?: boolean;
 }
 
 export interface AdminUserLocation {

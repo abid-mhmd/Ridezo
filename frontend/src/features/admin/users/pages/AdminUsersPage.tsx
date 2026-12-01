@@ -10,13 +10,20 @@ import Pagination from '../../../../components/layout/Pagination';
 import UserAvatar from '../../../../components/UserAvatar';
 import AdminUserDetailsModal from '../components/AdminUserDetailsModal';
 import { getAdminUsers } from '../api/admin-users.api';
-import type { AdminUserListResponse } from '../types/admin-user.types';
+import type {
+  AccountStatus,
+  AdminUserListResponse,
+  KycStatusFilter,
+} from '../types/admin-user.types';
 
 interface AdminUsersPageProps {
   accessToken: string;
 }
 
 const PAGE_SIZE = 10;
+
+const filterSelectClass =
+  'rounded-xl border border-[#263044] bg-[#080B12] px-3 py-2 text-xs text-[#F8FAFC] outline-none transition focus:border-[#C37DF5]/50';
 
 function formatDate(value: string): string {
   const date = new Date(value);
@@ -46,7 +53,6 @@ function VerificationBadge({ verified }: { verified: boolean }) {
           verified ? 'bg-[#34D399]' : 'bg-gray-500'
         }`}
       />
-
       {verified ? 'Verified' : 'Pending'}
     </span>
   );
@@ -56,6 +62,11 @@ export default function AdminUsersPage({ accessToken }: AdminUsersPageProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
+  const [accountStatus, setAccountStatus] = useState<AccountStatus | ''>('');
+  const [kycStatus, setKycStatus] = useState<KycStatusFilter | ''>('');
+  const [emailFilter, setEmailFilter] = useState<
+    'all' | 'verified' | 'unverified'
+  >('all');
   const [page, setPage] = useState(1);
   const [refreshKey, setRefreshKey] = useState(0);
   const [modalOverride, setModalOverride] = useState<{
@@ -84,6 +95,11 @@ export default function AdminUsersPage({ accessToken }: AdminUsersPageProps) {
           page,
           limit: PAGE_SIZE,
           ...(search ? { search } : {}),
+          ...(accountStatus ? { accountStatus } : {}),
+          ...(kycStatus ? { kycStatus } : {}),
+          ...(emailFilter !== 'all'
+            ? { emailVerified: emailFilter === 'verified' }
+            : {}),
         });
 
         if (isActive) {
@@ -109,7 +125,15 @@ export default function AdminUsersPage({ accessToken }: AdminUsersPageProps) {
     return () => {
       isActive = false;
     };
-  }, [accessToken, page, search, refreshKey]);
+  }, [
+    accessToken,
+    page,
+    search,
+    accountStatus,
+    kycStatus,
+    emailFilter,
+    refreshKey,
+  ]);
 
   const users = result?.users ?? [];
   const pagination = result?.pagination;
@@ -124,14 +148,24 @@ export default function AdminUsersPage({ accessToken }: AdminUsersPageProps) {
 
   const totalPages = Math.max(1, pagination?.totalPages ?? 1);
 
+  const hasActiveFilters =
+    Boolean(search) ||
+    Boolean(searchInput) ||
+    Boolean(accountStatus) ||
+    Boolean(kycStatus) ||
+    emailFilter !== 'all';
+
   const handleSearch = () => {
     setPage(1);
     setSearch(searchInput.trim());
   };
 
-  const handleClearSearch = () => {
+  const handleResetFilters = () => {
     setSearchInput('');
     setSearch('');
+    setAccountStatus('');
+    setKycStatus('');
+    setEmailFilter('all');
     setPage(1);
   };
 
@@ -187,9 +221,9 @@ export default function AdminUsersPage({ accessToken }: AdminUsersPageProps) {
       {/* Users table */}
       <AdminTableContainer
         title="Platform users"
-        description="Search and review registered accounts."
+        description="Search and filter registered accounts."
         actions={
-          <>
+          <div className="flex flex-wrap items-center gap-2">
             <AdminSearchBar
               value={searchInput}
               onChange={setSearchInput}
@@ -197,16 +231,63 @@ export default function AdminUsersPage({ accessToken }: AdminUsersPageProps) {
               placeholder="Search by name, email, or phone..."
             />
 
-            {searchInput && (
+            <select
+              aria-label="Filter by account status"
+              value={accountStatus}
+              onChange={(e) => {
+                setAccountStatus(e.target.value as AccountStatus | '');
+                setPage(1);
+              }}
+              className={filterSelectClass}
+            >
+              <option value="">All statuses</option>
+              <option value="active">Active</option>
+              <option value="suspended">Suspended</option>
+              <option value="deactivated">Deactivated</option>
+            </select>
+
+            <select
+              aria-label="Filter by KYC status"
+              value={kycStatus}
+              onChange={(e) => {
+                setKycStatus(e.target.value as KycStatusFilter | '');
+                setPage(1);
+              }}
+              className={filterSelectClass}
+            >
+              <option value="">All KYC</option>
+              <option value="verified">Verified</option>
+              <option value="pending">Pending</option>
+              <option value="rejected">Rejected</option>
+              <option value="not_started">Not started</option>
+            </select>
+
+            <select
+              aria-label="Filter by email verification"
+              value={emailFilter}
+              onChange={(e) => {
+                setEmailFilter(
+                  e.target.value as 'all' | 'verified' | 'unverified',
+                );
+                setPage(1);
+              }}
+              className={filterSelectClass}
+            >
+              <option value="all">All emails</option>
+              <option value="verified">Email verified</option>
+              <option value="unverified">Email unverified</option>
+            </select>
+
+            {hasActiveFilters && (
               <button
                 type="button"
-                onClick={handleClearSearch}
-                className="rounded-xl border border-[#263044] bg-[#080B12] px-4 py-2 text-xs font-semibold text-[#A7B0C0] transition hover:border-[#C37DF5]/40 hover:text-[#F8FAFC]"
+                onClick={handleResetFilters}
+                className="cursor-pointer rounded-xl border border-[#263044] bg-[#080B12] px-3.5 py-2 text-xs font-semibold text-[#A7B0C0] transition hover:border-[#C37DF5]/40 hover:text-[#F8FAFC]"
               >
-                Clear
+                Reset
               </button>
             )}
-          </>
+          </div>
         }
         footer={
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -273,7 +354,7 @@ export default function AdminUsersPage({ accessToken }: AdminUsersPageProps) {
               </tr>
             ) : (
               users.map((user) => {
-                const kycStatus =
+                const kycStatusValue =
                   user.identityVerification?.status ??
                   (user.idVerified ? 'verified' : 'not_started');
 
@@ -310,7 +391,7 @@ export default function AdminUsersPage({ accessToken }: AdminUsersPageProps) {
 
                     {/* Identity Verification */}
                     <td className="px-6 py-3.5">
-                      <StatusBadge status={kycStatus} />
+                      <StatusBadge status={kycStatusValue} />
                     </td>
 
                     {/* Phone */}
@@ -340,7 +421,7 @@ export default function AdminUsersPage({ accessToken }: AdminUsersPageProps) {
                       <button
                         type="button"
                         onClick={() => handleSelectUser(user.id)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#263044] bg-[#080B12] px-3 py-1.5 text-xs font-medium text-[#C37DF5] transition hover:bg-[#C37DF5]/10"
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#263044] bg-[#080B12] px-3 py-1.5 text-xs font-medium text-[#C37DF5] transition hover:bg-[#C37DF5]/10"
                       >
                         <FiEye size={13} />
                         View

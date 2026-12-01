@@ -25,6 +25,12 @@ export interface RidePreferences {
   seatingComfort?: SeatingComfortPreference;
   climateControl?: ClimateControlPreference;
 }
+export interface CoPassengerGenderSummary {
+  totalBooked: number;
+  male: number;
+  female: number;
+  other: number;
+}
 
 export interface RideEntity {
   id: string;
@@ -38,6 +44,8 @@ export interface RideEntity {
   destination: RideLocation;
   stops: RideLocation[];
   departureTime: Date;
+  estimatedArrivalTime?: Date;
+  coPassengerSummary?: CoPassengerGenderSummary;
   totalSeats: number;
   availableSeats: number;
   pricePerSeat: number;

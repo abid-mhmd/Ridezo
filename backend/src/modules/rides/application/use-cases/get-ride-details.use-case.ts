@@ -7,6 +7,8 @@ import { PROFILE_PHOTO_STORAGE } from '../../../users/application/ports/profile-
 import type { IProfilePhotoStorage } from '../../../users/application/ports/profile-photo-storage';
 import { VEHICLE_PHOTO_STORAGE } from '../../../vehicles/application/ports/vehicle-photo-storage';
 import type { IVehiclePhotoStorage } from '../../../vehicles/application/ports/vehicle-photo-storage';
+import { BOOKING_REPOSITORY } from '../../../bookings/domain/repositories/booking.repository';
+import type { IBookingRepository } from '../../../bookings/domain/repositories/booking.repository';
 
 export class RideNotFoundError extends Error {
   constructor() {
@@ -26,6 +28,9 @@ export class GetRideDetailsUseCase implements IGetRideDetailsUseCase {
 
     @Inject(VEHICLE_PHOTO_STORAGE)
     private readonly vehiclePhotoStorage: IVehiclePhotoStorage,
+
+    @Inject(BOOKING_REPOSITORY)
+    private readonly bookingRepository: IBookingRepository,
   ) {}
 
   async execute(rideId: string): Promise<RideEntity> {
@@ -47,6 +52,12 @@ export class GetRideDetailsUseCase implements IGetRideDetailsUseCase {
       );
     }
 
-    return ride;
+    const coPassengerSummary =
+      await this.bookingRepository.getConfirmedCoPassengerSummary(ride.id);
+
+    return {
+      ...ride,
+      coPassengerSummary,
+    };
   }
 }
