@@ -41,10 +41,24 @@ function formatDepartureTime(value: string): string {
 }
 
 function formatTime(value: string): string {
-  return new Date(value).toLocaleTimeString('en-IN', {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleTimeString('en-IN', {
     hour: '2-digit',
     minute: '2-digit',
   });
+}
+
+function formatDuration(startIso: string, endIso?: string): string {
+  if (!endIso) return '';
+  const diffMs = new Date(endIso).getTime() - new Date(startIso).getTime();
+  if (Number.isNaN(diffMs) || diffMs <= 0) return '';
+
+  const totalMinutes = Math.round(diffMs / 60000);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+
+  return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
 }
 
 function formatPreference(value?: string): string {
@@ -195,6 +209,10 @@ export default function DriverRideDetailsPage() {
   const bookedSeats = ride.totalSeats - ride.availableSeats;
   const estimatedEarnings = bookedSeats * ride.pricePerSeat;
   const canManage = ride.status === 'scheduled' || ride.status === 'full';
+  const durationLabel = formatDuration(
+    ride.departureTime,
+    ride.estimatedArrivalTime,
+  );
   const isVehicleVerified = ['verified', 'approved'].includes(
     vehicle?.verificationStatus?.toLowerCase() ?? '',
   );
@@ -252,17 +270,31 @@ export default function DriverRideDetailsPage() {
                 {ride.destination.name.split(',')[0]}
               </h1>
 
-              <p className="mt-1 flex items-center gap-1.5 text-xs text-[#929bad]">
+              <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-[#929bad]">
                 <Clock size={12} />
-                {formatDepartureTime(ride.departureTime)}
+                <span>{formatDepartureTime(ride.departureTime)}</span>
+                {durationLabel && (
+                  <span className="text-[#36e0c0]">· Est. {durationLabel}</span>
+                )}
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5 border-t border-[#252e3e] pt-3 text-xs sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2.5 border-t border-[#252e3e] pt-3 text-xs sm:grid-cols-5">
               <div className="rounded-xl border border-[#252e3e] bg-[#080b12] p-2.5">
                 <p className="text-[9px] uppercase text-[#929bad]">Departure</p>
                 <p className="mt-0.5 font-bold text-white">
                   {formatTime(ride.departureTime)}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-[#252e3e] bg-[#080b12] p-2.5">
+                <p className="text-[9px] uppercase text-[#929bad]">
+                  Est. Arrival
+                </p>
+                <p className="mt-0.5 font-bold text-white">
+                  {ride.estimatedArrivalTime
+                    ? formatTime(ride.estimatedArrivalTime)
+                    : 'Not specified'}
                 </p>
               </div>
 

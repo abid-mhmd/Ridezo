@@ -80,6 +80,10 @@ export class UpdateRideDto {
   departureTime?: string;
 
   @IsOptional()
+  @IsDateString()
+  estimatedArrivalTime?: string;
+
+  @IsOptional()
   @IsNumber()
   @Min(0)
   pricePerSeat?: number;

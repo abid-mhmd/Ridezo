@@ -52,6 +52,7 @@ export interface Ride {
   destination: RideLocation;
   stops: RideLocation[];
   departureTime: string;
+  estimatedArrivalTime?: string;
   totalSeats: number;
   availableSeats: number;
   pricePerSeat: number;
@@ -91,6 +92,7 @@ export interface CreateRidePayload {
   destination: RideLocation;
   stops: RideLocation[];
   departureTime: string;
+  estimatedArrivalTime?: string;
   totalSeats: number;
   pricePerSeat: number;
   preferences: RidePreferences;

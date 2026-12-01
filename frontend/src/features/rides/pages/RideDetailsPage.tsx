@@ -28,10 +28,24 @@ function formatDepartureTime(value: string): string {
 }
 
 function formatTime(value: string): string {
-  return new Date(value).toLocaleTimeString('en-IN', {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleTimeString('en-IN', {
     hour: '2-digit',
     minute: '2-digit',
   });
+}
+
+function formatDuration(startIso: string, endIso?: string): string {
+  if (!endIso) return '—';
+  const diffMs = new Date(endIso).getTime() - new Date(startIso).getTime();
+  if (Number.isNaN(diffMs) || diffMs <= 0) return '—';
+
+  const totalMinutes = Math.round(diffMs / 60000);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+
+  return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
 }
 
 function formatPreference(value?: string): string {
@@ -70,10 +84,10 @@ export default function RideDetailsPage() {
       navigate('/booking-success', {
         state: { booking },
       });
-    } catch (error) {
+    } catch (err) {
       setBookingError(
-        error instanceof Error
-          ? error.message
+        err instanceof Error
+          ? err.message
           : 'Unable to submit booking request.',
       );
     } finally {
@@ -157,7 +171,7 @@ export default function RideDetailsPage() {
 
   const driverName = driver
     ? `${driver.firstName} ${driver.lastName}`.trim()
-    : 'Anand K.';
+    : 'Ridezo Driver';
 
   const driverRating = driver?.rating ?? 4.9;
   const driverReviewCount = driver?.reviewCount ?? 72;
@@ -166,12 +180,15 @@ export default function RideDetailsPage() {
   const isDriverVerified =
     driver?.identityVerificationStatus?.toLowerCase() === 'verified';
 
-  const isVehicleVerified =
-    vehicle?.verificationStatus?.toLowerCase() === 'verified';
+  const isVehicleVerified = ['verified', 'approved'].includes(
+    vehicle?.verificationStatus?.toLowerCase() ?? '',
+  );
 
   const routePoints = [
     { ...ride.origin, type: 'origin' },
-    ...ride.stops.map((stop) => ({ ...stop, type: 'stop' })),
+    ...(Array.isArray(ride.stops)
+      ? ride.stops.map((stop) => ({ ...stop, type: 'stop' }))
+      : []),
     { ...ride.destination, type: 'destination' },
   ];
 
@@ -249,12 +266,23 @@ export default function RideDetailsPage() {
 
               <div className="rounded-xl border border-[#252e3e] bg-[#080b12] p-2.5">
                 <p className="text-[9px] uppercase text-[#929bad]">Duration</p>
-                <p className="mt-0.5 font-bold text-white">4h 45m</p>
+                <p className="mt-0.5 font-bold text-white">
+                  {formatDuration(
+                    ride.departureTime,
+                    ride.estimatedArrivalTime,
+                  )}
+                </p>
               </div>
 
               <div className="rounded-xl border border-[#252e3e] bg-[#080b12] p-2.5">
-                <p className="text-[9px] uppercase text-[#929bad]">Arrival</p>
-                <p className="mt-0.5 font-bold text-white">12:15 PM</p>
+                <p className="text-[9px] uppercase text-[#929bad]">
+                  Est. Arrival
+                </p>
+                <p className="mt-0.5 font-bold text-white">
+                  {ride.estimatedArrivalTime
+                    ? formatTime(ride.estimatedArrivalTime)
+                    : 'Not specified'}
+                </p>
               </div>
 
               <div className="rounded-xl border border-[#252e3e] bg-[#080b12] p-2.5">
@@ -276,13 +304,9 @@ export default function RideDetailsPage() {
                   Highway Route &amp; Stopovers
                 </h2>
                 <p className="text-[10px] text-[#929bad]">
-                  Precise milestone schedule along National Highway 66.
+                  Precise milestone schedule along your corridor.
                 </p>
               </div>
-
-              <span className="rounded-full bg-[#36e0c0]/10 px-2.5 py-0.5 font-mono text-[11px] text-[#36e0c0]">
-                365 km total
-              </span>
             </div>
 
             <div className="space-y-3 pt-1">
@@ -389,6 +413,7 @@ export default function RideDetailsPage() {
                   <span>· {driverReviewCount} reviews</span>
                   <span>· {completedTrips} highway trips</span>
                 </div>
+
                 {driver?.phone && (
                   <a
                     href={`tel:${driver.phone}`}
@@ -414,12 +439,6 @@ export default function RideDetailsPage() {
                 Message Driver
               </button>
             </div>
-
-            <div className="rounded-xl border border-[#252e3e] bg-[#080b12] p-3 text-[11px] italic text-[#c7cddd]">
-              "Daily weekend commuter traveling to Infopark Kakkanad. Calm
-              driver, punctual departure. AC set at comfortable 23°C. Smooth
-              highway drive along NH 66 with clean rest stop."
-            </div>
           </section>
 
           {/* Vehicle Details */}
@@ -433,17 +452,15 @@ export default function RideDetailsPage() {
                 <h2 className="text-xs font-bold text-white">
                   {vehicle
                     ? `${vehicle.brand} ${vehicle.model} (${vehicle.year})`
-                    : 'Hyundai i20 Sportz (2022)'}
+                    : 'Vehicle details'}
                 </h2>
               </div>
 
               <span className="inline-flex items-center gap-1 rounded-full bg-[#36e0c0]/10 px-2.5 py-0.5 text-[10px] font-semibold text-[#36e0c0]">
                 <BadgeCheck size={12} />
-                {vehicle
-                  ? isVehicleVerified
-                    ? 'Kerala MVD Verified'
-                    : 'Verification Pending'
-                  : 'Vahan Verified'}
+                {isVehicleVerified
+                  ? 'Verified Vehicle'
+                  : 'Verification Pending'}
               </span>
             </div>
 
@@ -466,34 +483,25 @@ export default function RideDetailsPage() {
                     CLIMATE CONTROL
                   </p>
                   <p className="text-xs font-semibold text-white">
-                    Dual Blower AC
-                  </p>
-                  <p className="text-[10px] text-[#929bad]">
-                    Pre-set at ultra 23°C throughout journey.
+                    {formatPreference(ride.preferences?.climateControl)}
                   </p>
                 </div>
 
                 <div className="space-y-0.5 rounded-xl border border-[#252e3e] bg-[#080b12] p-3">
                   <p className="text-[9px] font-bold uppercase text-[#929bad]">
-                    REAR SPACING
+                    COLOR
                   </p>
-                  <p className="text-xs font-semibold text-white">
-                    Max 2 in Rear Seat
-                  </p>
-                  <p className="text-[10px] text-[#929bad]">
-                    Guaranteed empty middle seat.
+                  <p className="text-xs font-semibold capitalize text-white">
+                    {vehicle?.color || '—'}
                   </p>
                 </div>
 
                 <div className="space-y-0.5 rounded-xl border border-[#252e3e] bg-[#080b12] p-3">
                   <p className="text-[9px] font-bold uppercase text-[#929bad]">
-                    TRUNK CAPACITY
+                    REGISTRATION
                   </p>
-                  <p className="text-xs font-semibold text-white">
-                    Spacious Boot 311L
-                  </p>
-                  <p className="text-[10px] text-[#929bad]">
-                    Accommodates 2 medium suitcases.
+                  <p className="font-mono text-xs font-semibold text-white">
+                    {vehicle?.registrationNumber || '—'}
                   </p>
                 </div>
               </div>
@@ -506,7 +514,6 @@ export default function RideDetailsPage() {
               <h2 className="text-xs font-bold uppercase tracking-wider text-white">
                 Ride Preferences
               </h2>
-
               <p className="text-[10px] text-[#929bad]">
                 Comfort settings and cabin rules.
               </p>
@@ -514,15 +521,15 @@ export default function RideDetailsPage() {
 
             <div className="grid grid-cols-2 gap-2.5">
               {[
-                { label: 'Smoking', value: ride.preferences.smoking },
-                { label: 'Pets', value: ride.preferences.pets },
+                { label: 'Smoking', value: ride.preferences?.smoking },
+                { label: 'Pets', value: ride.preferences?.pets },
                 {
                   label: 'Seating Comfort',
-                  value: ride.preferences.seatingComfort,
+                  value: ride.preferences?.seatingComfort,
                 },
                 {
                   label: 'Climate Control',
-                  value: ride.preferences.climateControl,
+                  value: ride.preferences?.climateControl,
                 },
               ].map((preference) => (
                 <div

@@ -59,6 +59,7 @@ export class RideMapper {
         },
       })),
       departureTime: ride.departureTime,
+      estimatedArrivalTime: ride.estimatedArrivalTime,
       totalSeats: ride.totalSeats,
       availableSeats: ride.availableSeats,
       pricePerSeat: ride.pricePerSeat,

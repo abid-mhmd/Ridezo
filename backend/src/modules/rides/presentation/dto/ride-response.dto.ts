@@ -63,6 +63,7 @@ export class RideResponseDto {
     };
   }[];
   departureTime: Date;
+  estimatedArrivalTime?: Date;
   totalSeats: number;
   availableSeats: number;
   pricePerSeat: number;

@@ -38,6 +38,11 @@ export class MongooseRideRepository
       ...data,
       driverId: new Types.ObjectId(data.driverId),
       vehicleId: new Types.ObjectId(data.vehicleId),
+      ...(data.estimatedArrivalTime !== undefined && {
+        estimatedArrivalTime: data.estimatedArrivalTime
+          ? new Date(data.estimatedArrivalTime)
+          : undefined,
+      }),
     });
 
     return this.toEntity(ride);
@@ -183,6 +188,15 @@ export class MongooseRideRepository
       return null;
     }
 
+    const updatePayload: Record<string, unknown> = {
+      ...data,
+      ...(data.estimatedArrivalTime !== undefined && {
+        estimatedArrivalTime: data.estimatedArrivalTime
+          ? new Date(data.estimatedArrivalTime)
+          : null,
+      }),
+    };
+
     const ride = await this.model
       .findOneAndUpdate(
         {
@@ -191,7 +205,7 @@ export class MongooseRideRepository
           status: RideStatus.SCHEDULED,
         },
         {
-          $set: data,
+          $set: updatePayload,
         },
         {
           new: true,
@@ -488,6 +502,7 @@ export class MongooseRideRepository
       destination: ride.destination,
       stops: ride.stops,
       departureTime: ride.departureTime,
+      estimatedArrivalTime: ride.estimatedArrivalTime,
       totalSeats: ride.totalSeats,
       availableSeats: ride.availableSeats,
       pricePerSeat: ride.pricePerSeat,

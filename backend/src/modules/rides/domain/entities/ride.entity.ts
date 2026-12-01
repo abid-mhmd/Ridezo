@@ -36,6 +36,7 @@ export interface RideEntity {
   destination: RideLocation;
   stops: RideLocation[];
   departureTime: Date;
+  estimatedArrivalTime?: Date;
   totalSeats: number;
   availableSeats: number;
   pricePerSeat: number;

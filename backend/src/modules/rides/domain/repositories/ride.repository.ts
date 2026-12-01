@@ -12,6 +12,7 @@ export type UpdateRideData = Partial<
     | 'destination'
     | 'stops'
     | 'departureTime'
+    | 'estimatedArrivalTime'
     | 'pricePerSeat'
     | 'preferences'
     | 'pickupInstructions'

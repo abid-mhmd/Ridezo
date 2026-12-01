@@ -36,7 +36,8 @@ function getStatusStyle(status: RideStatus): string {
   }
 }
 
-function formatDepartureTime(value: string): string {
+function formatDateTime(value?: string): string {
+  if (!value) return '—';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'Date unavailable';
 
@@ -47,6 +48,18 @@ function formatDepartureTime(value: string): string {
     hour: '2-digit',
     minute: '2-digit',
   });
+}
+
+function formatDuration(startIso: string, endIso?: string): string {
+  if (!endIso) return '';
+  const diffMs = new Date(endIso).getTime() - new Date(startIso).getTime();
+  if (Number.isNaN(diffMs) || diffMs <= 0) return '';
+
+  const totalMinutes = Math.round(diffMs / 60000);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+
+  return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
 }
 
 function getPassengerName(booking: Booking): string {
@@ -76,6 +89,10 @@ export default function MyRideCard({
   const bookedSeats = ride.totalSeats - ride.availableSeats;
   const pendingCount = pendingBookings.length;
   const acceptedCount = acceptedBookings.length;
+  const durationLabel = formatDuration(
+    ride.departureTime,
+    ride.estimatedArrivalTime,
+  );
 
   const confirmedSeats = acceptedBookings.reduce(
     (sum, b) => sum + b.seatsRequested,
@@ -101,6 +118,12 @@ export default function MyRideCard({
             >
               {ride.status}
             </span>
+
+            {durationLabel && (
+              <span className="rounded-full border border-[#252e3e] bg-[#080b12] px-2 py-0.5 text-[9px] font-medium text-[#929bad]">
+                Est. {durationLabel}
+              </span>
+            )}
           </div>
 
           <span className="font-mono text-[10px] text-[#929bad]">
@@ -121,7 +144,7 @@ export default function MyRideCard({
               <div className="flex-1 space-y-4">
                 <div>
                   <p className="text-xs font-bold text-white">
-                    {formatDepartureTime(ride.departureTime)}
+                    {formatDateTime(ride.departureTime)}
                   </p>
                   <p className="text-[11px] text-[#929bad]">
                     {ride.origin.name}
@@ -130,7 +153,9 @@ export default function MyRideCard({
 
                 <div>
                   <p className="text-xs font-bold text-white">
-                    Destination Drop
+                    {ride.estimatedArrivalTime
+                      ? `Est. Arrival · ${formatDateTime(ride.estimatedArrivalTime)}`
+                      : 'Destination Drop'}
                   </p>
                   <p className="text-[11px] text-[#929bad]">
                     {ride.destination.name}
@@ -229,6 +254,15 @@ export default function MyRideCard({
                 </p>
               </div>
             </div>
+
+            {ride.estimatedArrivalTime && (
+              <div className="flex justify-between gap-2 text-[#929bad]">
+                <span>Est. Arrival</span>
+                <span className="text-right font-medium text-white">
+                  {formatDateTime(ride.estimatedArrivalTime)}
+                </span>
+              </div>
+            )}
 
             <div className="flex justify-between text-[#929bad]">
               <span>Capacity Booked</span>
