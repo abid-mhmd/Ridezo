@@ -7,6 +7,7 @@ import {
   PetPreference,
   ClimateControlPreference,
   IdentityDocumentType,
+  Gender,
 } from '../enums/user.enums';
 
 export interface UserLocation {
@@ -46,6 +47,8 @@ export interface UserEntity {
   passwordHash?: string;
   about: string;
   profilePhoto: string;
+  gender?: Gender;
+  dateOfBirth?: Date;
   role: UserRole;
   accountStatus: AccountStatus;
   emailVerified: boolean;

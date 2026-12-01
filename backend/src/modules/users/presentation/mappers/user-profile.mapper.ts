@@ -34,6 +34,9 @@ export class UserProfileMapper {
       },
       role: user.role,
       status: user.accountStatus,
+      gender: user.gender,
+      dateOfBirth: user.dateOfBirth,
+      createdAt: user.createdAt,
     };
   }
 }

@@ -8,7 +8,11 @@ import {
   uploadProfilePhoto,
 } from '../api/profile.api';
 import UserAvatar from '../../../components/UserAvatar';
-import type { UserProfile, UserPreferences } from '../types/profile.type';
+import type {
+  Gender,
+  UserPreferences,
+  UserProfile,
+} from '../types/profile.type';
 
 const inputClass =
   'mt-1.5 w-full rounded-xl border border-[#30394b] bg-[#080b12] px-3.5 py-3 text-sm text-white outline-none transition placeholder:text-[#657086] focus:border-[#8b78ff]';
@@ -22,6 +26,21 @@ const defaultPreferences: UserPreferences = {
   climateControl: 'no-preference',
 };
 
+function calculateAgeFromDate(dob: string): number | null {
+  const birth = new Date(dob);
+  if (Number.isNaN(birth.getTime())) return null;
+
+  const today = new Date();
+  let age = today.getFullYear() - birth.getFullYear();
+  const monthDiff = today.getMonth() - birth.getMonth();
+
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+    age--;
+  }
+
+  return age;
+}
+
 export default function EditProfilePage() {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -33,6 +52,8 @@ export default function EditProfilePage() {
   const [lastName, setLastName] = useState('');
   const [about, setAbout] = useState('');
   const [phone, setPhone] = useState('');
+  const [gender, setGender] = useState<Gender | ''>('');
+  const [dateOfBirth, setDateOfBirth] = useState('');
   const [languages, setLanguages] = useState('');
   const [city, setCity] = useState('');
   const [state, setState] = useState('');
@@ -67,6 +88,8 @@ export default function EditProfilePage() {
         setLastName(user.lastName ?? '');
         setAbout(user.about ?? '');
         setPhone(user.phone ?? '');
+        setGender(user.gender ?? '');
+        setDateOfBirth(user.dateOfBirth ? user.dateOfBirth.slice(0, 10) : '');
         setLanguages(user.languages?.join(', ') ?? '');
 
         setCity(
@@ -128,6 +151,14 @@ export default function EditProfilePage() {
       return;
     }
 
+    if (dateOfBirth) {
+      const age = calculateAgeFromDate(dateOfBirth);
+      if (age === null || age < 18 || age > 100) {
+        setError('Please enter a valid date of birth (18–100 years old).');
+        return;
+      }
+    }
+
     setIsSaving(true);
 
     try {
@@ -136,6 +167,8 @@ export default function EditProfilePage() {
         lastName: lastName.trim(),
         about: about.trim(),
         phone: normalizedPhone,
+        ...(gender && { gender }),
+        ...(dateOfBirth && { dateOfBirth }),
         languages: languages
           .split(',')
           .map((language) => language.trim())
@@ -375,6 +408,7 @@ export default function EditProfilePage() {
                 autoComplete="given-name"
               />
             </label>
+
             <label className={labelClass}>
               Last name
               <input
@@ -386,6 +420,7 @@ export default function EditProfilePage() {
                 autoComplete="family-name"
               />
             </label>
+
             <label className={`${labelClass} sm:col-span-2`}>
               About
               <textarea
@@ -399,6 +434,7 @@ export default function EditProfilePage() {
                 {about.length}/300
               </span>
             </label>
+
             <label className={labelClass}>
               Email address
               <input
@@ -426,6 +462,34 @@ export default function EditProfilePage() {
             </label>
 
             <label className={labelClass}>
+              Gender
+              <select
+                className={inputClass}
+                value={gender}
+                onChange={(event) =>
+                  setGender(event.target.value as Gender | '')
+                }
+              >
+                <option value="">Select gender</option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+                <option value="other">Other</option>
+                <option value="prefer-not-to-say">Prefer not to say</option>
+              </select>
+            </label>
+
+            <label className={labelClass}>
+              Date of birth
+              <input
+                className={inputClass}
+                type="date"
+                value={dateOfBirth}
+                max={new Date().toISOString().slice(0, 10)}
+                onChange={(event) => setDateOfBirth(event.target.value)}
+              />
+            </label>
+
+            <label className={labelClass}>
               City
               <input
                 className={inputClass}
@@ -435,6 +499,7 @@ export default function EditProfilePage() {
                 placeholder="Your city"
               />
             </label>
+
             <label className={labelClass}>
               State
               <input
@@ -445,6 +510,7 @@ export default function EditProfilePage() {
                 placeholder="Your state"
               />
             </label>
+
             <label className={`${labelClass} sm:col-span-2`}>
               Languages
               <input

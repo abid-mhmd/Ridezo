@@ -58,59 +58,6 @@ export class MongooseUserRepository
     return this.toEntity(user);
   }
 
-  private toEntity(user: UserDocument): UserEntity {
-    const kyc = user.identityVerification;
-
-    return {
-      id: user._id.toString(),
-      firstName: user.firstName,
-      lastName: user.lastName,
-      email: user.email,
-      phone: user.phone,
-      passwordHash: user.passwordHash,
-      about: user.about,
-      profilePhoto: user.profilePhoto,
-
-      role: user.role,
-      accountStatus: user.accountStatus,
-
-      emailVerified: user.emailVerified,
-      phoneVerified: user.phoneVerified,
-
-      identityVerification: {
-        status: kyc?.status ?? IdentityVerificationStatus.NOT_STARTED,
-        documentType: kyc?.documentType ?? null,
-        maskedDocumentNumber: kyc?.maskedDocumentNumber ?? null,
-        documentHash: kyc?.documentHash ?? null,
-        documentKey: kyc?.documentKey ?? null,
-        expiryDate: kyc?.expiryDate ?? null,
-        rejectionReason: kyc?.rejectionReason ?? null,
-        consentGivenAt: kyc?.consentGivenAt ?? null,
-        submittedAt: kyc?.submittedAt ?? null,
-        verifiedAt: kyc?.verifiedAt ?? null,
-        reviewedAt: kyc?.reviewedAt ?? null,
-      },
-
-      location: user.location
-        ? {
-            city: user.location.city,
-            state: user.location.state,
-            country: user.location.country,
-          }
-        : undefined,
-      preferences: user.preferences,
-      languages: user.languages,
-
-      completedRideCount: user.completedRideCount,
-      rating: user.rating,
-      reviewCount: user.reviewCount,
-      googleId: user.googleId,
-
-      createdAt: user.createdAt,
-      updatedAt: user.updatedAt,
-    };
-  }
-
   async markEmailVerified(id: string): Promise<void> {
     await this.model
       .updateOne({ _id: id }, { $set: { emailVerified: true } })
@@ -300,5 +247,60 @@ export class MongooseUserRepository
       .exec();
 
     return doc ? this.toEntity(doc) : null;
+  }
+
+  private toEntity(user: UserDocument): UserEntity {
+    const kyc = user.identityVerification;
+
+    return {
+      id: user._id.toString(),
+      firstName: user.firstName,
+      lastName: user.lastName,
+      email: user.email,
+      phone: user.phone,
+      passwordHash: user.passwordHash,
+      about: user.about,
+      profilePhoto: user.profilePhoto,
+
+      role: user.role,
+      accountStatus: user.accountStatus,
+
+      emailVerified: user.emailVerified,
+      phoneVerified: user.phoneVerified,
+
+      identityVerification: {
+        status: kyc?.status ?? IdentityVerificationStatus.NOT_STARTED,
+        documentType: kyc?.documentType ?? null,
+        maskedDocumentNumber: kyc?.maskedDocumentNumber ?? null,
+        documentHash: kyc?.documentHash ?? null,
+        documentKey: kyc?.documentKey ?? null,
+        expiryDate: kyc?.expiryDate ?? null,
+        rejectionReason: kyc?.rejectionReason ?? null,
+        consentGivenAt: kyc?.consentGivenAt ?? null,
+        submittedAt: kyc?.submittedAt ?? null,
+        verifiedAt: kyc?.verifiedAt ?? null,
+        reviewedAt: kyc?.reviewedAt ?? null,
+      },
+
+      location: user.location
+        ? {
+            city: user.location.city,
+            state: user.location.state,
+            country: user.location.country,
+          }
+        : undefined,
+      preferences: user.preferences,
+      languages: user.languages,
+
+      completedRideCount: user.completedRideCount,
+      rating: user.rating,
+      reviewCount: user.reviewCount,
+      googleId: user.googleId,
+      gender: user.gender,
+      dateOfBirth: user.dateOfBirth,
+
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt,
+    };
   }
 }

@@ -1,6 +1,7 @@
 import type {
   IdentityVerificationStatus,
   IdentityDocumentType,
+  Gender,
 } from '../../domain/enums/user.enums';
 export interface UserProfileResponseDto {
   id: string;
@@ -39,4 +40,7 @@ export interface UserProfileResponseDto {
     country?: string;
   };
   status: string;
+  gender?: Gender;
+  dateOfBirth?: Date;
+  createdAt: Date;
 }

@@ -7,8 +7,11 @@ import {
   ArrayMaxSize,
   IsUrl,
   ValidateNested,
+  IsDateString,
+  IsEnum,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import { Gender } from '../../domain/enums/user.enums';
 
 class ProfileLocationDto {
   @IsOptional()
@@ -61,4 +64,12 @@ export class UpdateProfileDto {
   @ValidateNested()
   @Type(() => ProfileLocationDto)
   location?: ProfileLocationDto;
+
+  @IsOptional()
+  @IsEnum(Gender)
+  gender?: Gender;
+
+  @IsOptional()
+  @IsDateString()
+  dateOfBirth?: string;
 }

@@ -1,5 +1,5 @@
 import type { UserEntity } from '../entities/user.entity';
-import { AccountStatus, IdentityVerificationStatus } from '../enums/user.enums';
+import { AccountStatus, IdentityVerificationStatus,Gender } from '../enums/user.enums';
 
 export const USER_REPOSITORY = Symbol('USER_REPOSITORY');
 
@@ -46,6 +46,9 @@ export interface IUserRepository {
         city?: string;
         state?: string;
       };
+      gender?: Gender;
+      dateOfBirth?: Date;
+      phone?: string;
     },
   ): Promise<UserEntity | null>;
   listUsers(
