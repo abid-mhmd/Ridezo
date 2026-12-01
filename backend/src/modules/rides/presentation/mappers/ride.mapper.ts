@@ -66,6 +66,9 @@ export class RideMapper {
       preferences: {
         ...ride.preferences,
       },
+      ...(ride.coPassengerSummary && {
+        coPassengerSummary: { ...ride.coPassengerSummary },
+      }),
       pickupInstructions: ride.pickupInstructions,
       status: ride.status,
       createdAt: ride.createdAt,

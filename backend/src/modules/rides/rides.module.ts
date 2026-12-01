@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 
 import { RIDE_REPOSITORY } from './domain/repositories/ride.repository';
@@ -9,6 +9,7 @@ import {
 } from './infrastructure/persistence/mongoose/ride.schema';
 import { UsersModule } from '../users/users.module';
 import { VehiclesModule } from '../vehicles/vehicles.module';
+import { BookingsModule } from '../bookings/bookings.module';
 import { CreateRideUseCase } from './application/use-cases/create-ride.use-case';
 import { GetMyRidesUseCase } from './application/use-cases/get-my-rides.use-case';
 import { GetRideDetailsUseCase } from './application/use-cases/get-ride-details.use-case';
@@ -35,6 +36,7 @@ import { SEARCH_RIDES_USE_CASE } from './application/interfaces/search-rides.use
     UsersModule,
     SecurityModule,
     VehiclesModule,
+    forwardRef(() => BookingsModule),
   ],
   controllers: [RidesController],
   providers: [

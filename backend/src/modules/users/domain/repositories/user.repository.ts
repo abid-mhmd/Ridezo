@@ -1,5 +1,9 @@
 import type { UserEntity } from '../entities/user.entity';
-import { AccountStatus, IdentityVerificationStatus,Gender } from '../enums/user.enums';
+import {
+  AccountStatus,
+  IdentityVerificationStatus,
+  Gender,
+} from '../enums/user.enums';
 
 export const USER_REPOSITORY = Symbol('USER_REPOSITORY');
 

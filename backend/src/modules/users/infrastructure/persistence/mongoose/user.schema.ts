@@ -224,7 +224,7 @@ export class User {
     trim: true,
   })
   googleId: string;
-  
+
   @Prop({
     type: String,
     enum: Object.values(Gender),
