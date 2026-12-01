@@ -24,6 +24,18 @@ export async function getAdminUsers(
     searchParams.set('search', params.search.trim());
   }
 
+  if (params.accountStatus) {
+    searchParams.set('accountStatus', params.accountStatus);
+  }
+
+  if (params.kycStatus) {
+    searchParams.set('kycStatus', params.kycStatus);
+  }
+
+  if (params.emailVerified !== undefined) {
+    searchParams.set('emailVerified', String(params.emailVerified));
+  }
+
   const response = await fetch(
     `${API_BASE_URL}${API_ENDPOINTS.ADMIN.USERS}?${searchParams.toString()}`,
     {

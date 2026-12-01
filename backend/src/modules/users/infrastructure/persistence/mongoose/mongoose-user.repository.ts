@@ -182,9 +182,34 @@ export class MongooseUserRepository
   async listUsers(
     query: ListUsersQuery,
   ): Promise<{ users: UserEntity[]; total: number }> {
-    const { page, limit, search } = query;
+    const { page, limit, search, accountStatus, kycStatus, emailVerified } =
+      query;
 
     const filter: Record<string, unknown> = { role: { $ne: 'admin' } };
+    const andConditions: Record<string, unknown>[] = [];
+
+    if (accountStatus) {
+      filter.accountStatus = accountStatus;
+    }
+
+    if (emailVerified !== undefined) {
+      filter.emailVerified = emailVerified;
+    }
+
+    if (kycStatus === IdentityVerificationStatus.NOT_STARTED) {
+      andConditions.push({
+        $or: [
+          {
+            'identityVerification.status':
+              IdentityVerificationStatus.NOT_STARTED,
+          },
+          { 'identityVerification.status': { $exists: false } },
+          { 'identityVerification.status': null },
+        ],
+      });
+    } else if (kycStatus) {
+      filter['identityVerification.status'] = kycStatus;
+    }
 
     if (search?.trim()) {
       const escapedSearch = search
@@ -197,6 +222,7 @@ export class MongooseUserRepository
         { firstName: searchRegex },
         { lastName: searchRegex },
         { email: searchRegex },
+        { phone: searchRegex },
       ];
     }
 
