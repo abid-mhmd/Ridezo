@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { LoaderCircle, ShieldCheck } from 'lucide-react';
 import type {
   BookingPassengerDetail,
@@ -21,6 +21,8 @@ interface BookingSidebarProps {
   onBook: (seats: number, passengers: BookingPassengerDetail[]) => void;
 }
 
+const EMPTY_EXTRA: PassengerDraft = { name: '', gender: '', age: '' };
+
 const fieldClass =
   'rounded-lg border border-[#252e3e] bg-[#111722] px-2.5 py-1.5 text-xs text-white placeholder:text-[#657086] outline-none focus:border-[#8b78ff]';
 
@@ -34,35 +36,45 @@ export default function BookingSidebar({
   onBook,
 }: BookingSidebarProps) {
   const [seats, setSeats] = useState(1);
-  const [passengers, setPassengers] = useState<PassengerDraft[]>([
-    selfDefaults,
-  ]);
+  const [selfOverride, setSelfOverride] = useState<Partial<PassengerDraft>>({});
+  const [extraPassengers, setExtraPassengers] = useState<PassengerDraft[]>([]);
   const [validationError, setValidationError] = useState('');
 
-  useEffect(() => {
-    setPassengers((prev) => {
-      const next = [...prev];
-      if (next.length === 0) {
-        next.push(selfDefaults);
-      } else {
-        next[0] = {
-          name: next[0].name || selfDefaults.name,
-          gender: next[0].gender || selfDefaults.gender,
-          age: next[0].age !== '' ? next[0].age : selfDefaults.age,
-        };
-      }
+  const primaryPassenger: PassengerDraft = {
+    name: selfOverride.name ?? selfDefaults.name,
+    gender: selfOverride.gender ?? selfDefaults.gender,
+    age: selfOverride.age !== undefined ? selfOverride.age : selfDefaults.age,
+  };
 
-      while (next.length < seats) {
-        next.push({ name: '', gender: '', age: '' });
-      }
-      return next.slice(0, seats);
+  const passengers: PassengerDraft[] = [
+    primaryPassenger,
+    ...extraPassengers.slice(0, Math.max(0, seats - 1)),
+  ];
+
+  const handleSeatChange = (nextSeats: number) => {
+    const clamped = Math.max(1, Math.min(availableSeats, nextSeats));
+    setValidationError('');
+    setSeats(clamped);
+    setExtraPassengers((prev) => {
+      const needed = Math.max(0, clamped - 1);
+      if (prev.length >= needed) return prev.slice(0, needed);
+      return [
+        ...prev,
+        ...Array.from({ length: needed - prev.length }, () => ({
+          ...EMPTY_EXTRA,
+        })),
+      ];
     });
-  }, [seats, selfDefaults]);
+  };
 
   const updatePassenger = (index: number, patch: Partial<PassengerDraft>) => {
     setValidationError('');
-    setPassengers((list) =>
-      list.map((item, i) => (i === index ? { ...item, ...patch } : item)),
+    if (index === 0) {
+      setSelfOverride((prev) => ({ ...prev, ...patch }));
+      return;
+    }
+    setExtraPassengers((list) =>
+      list.map((item, i) => (i === index - 1 ? { ...item, ...patch } : item)),
     );
   };
 
@@ -124,7 +136,7 @@ export default function BookingSidebar({
             <button
               type="button"
               disabled={isBooking || seats <= 1}
-              onClick={() => setSeats((s) => Math.max(1, s - 1))}
+              onClick={() => handleSeatChange(seats - 1)}
               className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg bg-[#1b2230] text-white hover:bg-[#252e3e] disabled:opacity-50"
             >
               -
@@ -137,7 +149,7 @@ export default function BookingSidebar({
             <button
               type="button"
               disabled={isBooking || seats >= availableSeats}
-              onClick={() => setSeats((s) => Math.min(availableSeats, s + 1))}
+              onClick={() => handleSeatChange(seats + 1)}
               className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg bg-[#1b2230] text-white hover:bg-[#252e3e] disabled:opacity-50"
             >
               +

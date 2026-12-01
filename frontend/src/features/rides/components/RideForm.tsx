@@ -4,12 +4,13 @@ import { useNavigate } from 'react-router-dom';
 import { Car, CheckCircle2, IndianRupee, Plus, Trash2 } from 'lucide-react';
 
 import LocationPicker from './LocationPicker';
-import DateTimeSelector, {
+import DateTimeSelector from './DateTimeSelector';
+import {
   getTodayLocalDate,
   isoToDateTimeParts,
   partsToDate,
   type DateTimeParts,
-} from './DateTimeSelector';
+} from '../utils/date-time.utils';
 
 import type { Vehicle } from '../../vehicles/types/vehicle.types';
 import type { Ride, RideLocation, RidePreferences } from '../types/ride.types';
