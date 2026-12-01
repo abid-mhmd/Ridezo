@@ -296,8 +296,8 @@ export class MongooseUserRepository
       rating: user.rating,
       reviewCount: user.reviewCount,
       googleId: user.googleId,
-      gender: user.gender,
-      dateOfBirth: user.dateOfBirth,
+      gender: user.gender ?? undefined,
+      dateOfBirth: user.dateOfBirth ?? undefined,
 
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
