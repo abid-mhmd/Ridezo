@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -31,43 +31,42 @@ import type {
   RecurringSubscription,
 } from '../types/recurring-ride.types';
 
+type SubFilter = 'all' | 'pending' | 'approved';
+
 export default function RecurringRideDetailsPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
   const [details, setDetails] = useState<RecurringRideDetails | null>(null);
+  const [subFilter, setSubFilter] = useState<SubFilter>('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busySubId, setBusySubId] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!id) return;
-    let active = true;
-
-    async function loadDetails() {
-      setLoading(true);
+  const loadDetails = useCallback(
+    async (showSpinner = true) => {
+      if (!id) return;
+      if (showSpinner) setLoading(true);
       setError('');
       try {
-        const res = await getRecurringRideDetails(id!);
-        if (active) setDetails(res);
+        const res = await getRecurringRideDetails(id);
+        setDetails(res);
       } catch (err) {
-        if (active) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : 'Failed to load recurring schedule details.',
-          );
-        }
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Failed to load recurring schedule details.',
+        );
       } finally {
-        if (active) setLoading(false);
+        if (showSpinner) setLoading(false);
       }
-    }
+    },
+    [id],
+  );
 
-    loadDetails();
-    return () => {
-      active = false;
-    };
-  }, [id]);
+  useEffect(() => {
+    void loadDetails(true);
+  }, [loadDetails]);
 
   async function handleRespond(
     sub: RecurringSubscription,
@@ -76,17 +75,9 @@ export default function RecurringRideDetailsPage() {
     setBusySubId(sub.id);
     setError('');
     try {
-      const updated = await respondToRecurringSubscription(sub.id, { status });
-      setDetails((prev) =>
-        prev
-          ? {
-              ...prev,
-              subscriptions: prev.subscriptions.map((item) =>
-                item.id === updated.id ? updated : item,
-              ),
-            }
-          : prev,
-      );
+      await respondToRecurringSubscription(sub.id, { status });
+      // Refresh full details so upcoming ride seat counts reflect backfilled bookings
+      await loadDetails(false);
     } catch (err) {
       setError(
         err instanceof Error
@@ -102,17 +93,8 @@ export default function RecurringRideDetailsPage() {
     setBusySubId(subId);
     setError('');
     try {
-      const updated = await cancelRecurringSubscription(subId);
-      setDetails((prev) =>
-        prev
-          ? {
-              ...prev,
-              subscriptions: prev.subscriptions.map((item) =>
-                item.id === updated.id ? updated : item,
-              ),
-            }
-          : prev,
-      );
+      await cancelRecurringSubscription(subId);
+      await loadDetails(false);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Failed to remove commuter.',
@@ -121,6 +103,28 @@ export default function RecurringRideDetailsPage() {
       setBusySubId(null);
     }
   }
+
+  const subscriptions = details?.subscriptions ?? [];
+  const pendingCount = subscriptions.filter(
+    (s) => s.status === 'pending',
+  ).length;
+  const approvedCount = subscriptions.filter(
+    (s) => s.status === 'approved',
+  ).length;
+
+  const filteredSubscriptions = useMemo(() => {
+    const list =
+      subFilter === 'all'
+        ? subscriptions
+        : subscriptions.filter((s) => s.status === subFilter);
+
+    // Always show pending requests at the top
+    return [...list].sort((a, b) => {
+      if (a.status === 'pending' && b.status !== 'pending') return -1;
+      if (a.status !== 'pending' && b.status === 'pending') return 1;
+      return 0;
+    });
+  }, [subscriptions, subFilter]);
 
   if (loading) {
     return <LoadingState message="Loading schedule details..." />;
@@ -134,7 +138,7 @@ export default function RecurringRideDetailsPage() {
     );
   }
 
-  const { schedule, upcomingRides, subscriptions } = details;
+  const { schedule, upcomingRides } = details;
   const badge = RECURRING_STATUS_STYLES[schedule.status];
 
   return (
@@ -202,7 +206,7 @@ export default function RecurringRideDetailsPage() {
           {/* Route & Stops */}
           <div className="rounded-2xl border border-[#252e3e] bg-[#131823] p-5">
             <h2 className="text-sm font-semibold text-white">
-              Configured Route & Intermediate Stops
+              Configured Route &amp; Intermediate Stops
             </h2>
             <div className="mt-4 space-y-3 border-l border-[#2c364b] pl-4 text-xs">
               <div>
@@ -239,7 +243,7 @@ export default function RecurringRideDetailsPage() {
             <div className="rounded-2xl border border-[#252e3e] bg-[#131823] p-5">
               <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
                 <Calendar size={15} className="text-[#8b78ff]" />
-                Cadence & Validity
+                Cadence &amp; Validity
               </h2>
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {WEEKDAYS.map((day) => {
@@ -300,21 +304,53 @@ export default function RecurringRideDetailsPage() {
 
         {/* Right Column: Default Passengers */}
         <div className="rounded-2xl border border-[#252e3e] bg-[#131823] p-5">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
               <Users size={15} className="text-[#8b78ff]" />
               Default Passengers ({subscriptions.length})
             </h2>
+            {pendingCount > 0 && (
+              <span className="rounded-full border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
+                {pendingCount} Pending
+              </span>
+            )}
           </div>
 
-          {subscriptions.length === 0 ? (
+          {/* Filter Pills */}
+          {subscriptions.length > 0 && (
+            <div className="mt-3 flex gap-1.5">
+              {(
+                [
+                  { id: 'all', label: `All (${subscriptions.length})` },
+                  { id: 'pending', label: `Pending (${pendingCount})` },
+                  { id: 'approved', label: `Approved (${approvedCount})` },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setSubFilter(tab.id)}
+                  className={`cursor-pointer rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                    subFilter === tab.id
+                      ? 'border-[#8b78ff] bg-[#8b78ff]/20 text-white'
+                      : 'border-[#252e3e] bg-[#0f141e] text-[#929bad] hover:text-white'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {filteredSubscriptions.length === 0 ? (
             <p className="mt-4 text-xs text-[#929bad]">
-              No recurring commuter requests yet. Approved passengers are
-              automatically booked when new rides are generated.
+              {subscriptions.length === 0
+                ? 'No recurring commuter requests yet. Approved passengers are automatically booked when new rides are generated.'
+                : 'No commuters in this filter.'}
             </p>
           ) : (
             <div className="mt-4 space-y-3">
-              {subscriptions.map((sub) => {
+              {filteredSubscriptions.map((sub) => {
                 const subBadge = SUBSCRIPTION_STATUS_STYLES[sub.status];
                 const isBusy = busySubId === sub.id;
                 const fullName = sub.passenger
@@ -360,7 +396,7 @@ export default function RecurringRideDetailsPage() {
                         <button
                           type="button"
                           disabled={isBusy}
-                          onClick={() => handleRespond(sub, 'approved')}
+                          onClick={() => void handleRespond(sub, 'approved')}
                           className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-lg bg-emerald-500/20 py-1.5 font-semibold text-emerald-300 hover:bg-emerald-500/30 disabled:opacity-50"
                         >
                           <Check size={13} />
@@ -369,7 +405,7 @@ export default function RecurringRideDetailsPage() {
                         <button
                           type="button"
                           disabled={isBusy}
-                          onClick={() => handleRespond(sub, 'rejected')}
+                          onClick={() => void handleRespond(sub, 'rejected')}
                           className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-lg bg-red-500/15 py-1.5 font-semibold text-red-300 hover:bg-red-500/25 disabled:opacity-50"
                         >
                           <X size={13} />
@@ -382,7 +418,7 @@ export default function RecurringRideDetailsPage() {
                       <button
                         type="button"
                         disabled={isBusy}
-                        onClick={() => handleRemoveDefault(sub.id)}
+                        onClick={() => void handleRemoveDefault(sub.id)}
                         className="mt-3 w-full cursor-pointer rounded-lg border border-[#2c3548] py-1.5 text-[11px] font-medium text-[#929bad] hover:text-red-300 disabled:opacity-50"
                       >
                         Remove from Default

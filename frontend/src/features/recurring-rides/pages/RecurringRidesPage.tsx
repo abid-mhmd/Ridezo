@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  AlertCircle,
   ArrowRight,
   Clock,
   Eye,
@@ -18,8 +19,10 @@ import Pagination from '../../../components/layout/Pagination';
 import ConfirmModal from '../../rides/components/ConfirmModal';
 import {
   getMyRecurringRides,
+  getRecurringRideDetails,
   updateRecurringRideStatus,
 } from '../api/recurring-ride.api';
+import ScheduleCardActivity from '../components/ScheduleCardActivity';
 import {
   formatTime12h,
   RECURRING_STATUS_STYLES,
@@ -27,6 +30,7 @@ import {
 } from '../constants/recurring-ride.constants';
 import type {
   RecurringRide,
+  RecurringRideDetails,
   RecurringRideStatus,
 } from '../types/recurring-ride.types';
 
@@ -41,6 +45,12 @@ export default function RecurringRidesPage() {
   const navigate = useNavigate();
 
   const [schedules, setSchedules] = useState<RecurringRide[]>([]);
+  const [detailsById, setDetailsById] = useState<
+    Record<
+      string,
+      Pick<RecurringRideDetails, 'subscriptions' | 'upcomingRides'>
+    >
+  >({});
   const [statusFilter, setStatusFilter] = useState<RecurringRideStatus | ''>(
     '',
   );
@@ -68,8 +78,29 @@ export default function RecurringRidesPage() {
           search: appliedSearch,
         });
         if (!active) return;
+
         setSchedules(res.schedules);
         setTotalPages(Math.max(1, res.pagination.totalPages));
+
+        // Load subscribers & upcoming rides for each visible schedule
+        const detailResults = await Promise.allSettled(
+          res.schedules.map((s) => getRecurringRideDetails(s.id)),
+        );
+        if (!active) return;
+
+        const nextMap: Record<
+          string,
+          Pick<RecurringRideDetails, 'subscriptions' | 'upcomingRides'>
+        > = {};
+        detailResults.forEach((result, idx) => {
+          if (result.status === 'fulfilled') {
+            nextMap[res.schedules[idx].id] = {
+              subscriptions: result.value.subscriptions,
+              upcomingRides: result.value.upcomingRides,
+            };
+          }
+        });
+        setDetailsById(nextMap);
       } catch (err) {
         if (!active) return;
         setError(
@@ -82,7 +113,7 @@ export default function RecurringRidesPage() {
       }
     }
 
-    loadSchedules();
+    void loadSchedules();
     return () => {
       active = false;
     };
@@ -236,6 +267,12 @@ export default function RecurringRidesPage() {
           {schedules.map((schedule) => {
             const badge = RECURRING_STATUS_STYLES[schedule.status];
             const isBusy = actionId === schedule.id;
+            const activity = detailsById[schedule.id];
+            const subs = activity?.subscriptions ?? [];
+            const upcoming = activity?.upcomingRides ?? [];
+            const pendingCount = subs.filter(
+              (s) => s.status === 'pending',
+            ).length;
 
             return (
               <div
@@ -253,6 +290,20 @@ export default function RecurringRidesPage() {
                     >
                       {badge.label}
                     </span>
+
+                    {pendingCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          navigate(`/recurring-rides/${schedule.id}`)
+                        }
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300 transition hover:bg-amber-500/25"
+                      >
+                        <AlertCircle size={12} />
+                        {pendingCount} Pending Request
+                        {pendingCount === 1 ? '' : 's'}
+                      </button>
+                    )}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
@@ -272,7 +323,7 @@ export default function RecurringRidesPage() {
                         <button
                           type="button"
                           disabled={isBusy}
-                          onClick={() => handleTogglePause(schedule)}
+                          onClick={() => void handleTogglePause(schedule)}
                           className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#30394b] bg-[#161b27] px-3 py-1.5 text-xs font-medium text-[#d4d9e8] transition hover:text-white disabled:opacity-50"
                         >
                           {schedule.status === 'active' ? (
@@ -305,7 +356,6 @@ export default function RecurringRidesPage() {
                 {/* Body */}
                 <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
                   <div className="space-y-3 md:col-span-2">
-                    {/* Weekday chips */}
                     <div className="flex flex-wrap gap-1.5">
                       {WEEKDAYS.map((day) => {
                         const isActiveDay = schedule.daysOfWeek.includes(
@@ -326,7 +376,6 @@ export default function RecurringRidesPage() {
                       })}
                     </div>
 
-                    {/* Route */}
                     <div className="flex flex-wrap items-center gap-2 text-lg font-bold text-white">
                       <span>{schedule.origin.name}</span>
                       <ArrowRight size={16} className="text-[#8b78ff]" />
@@ -373,6 +422,15 @@ export default function RecurringRidesPage() {
                     )}
                   </div>
                 </div>
+
+                {/* Default Passengers & Upcoming Rides Strip */}
+                {activity && (
+                  <ScheduleCardActivity
+                    scheduleId={schedule.id}
+                    subscriptions={subs}
+                    upcomingRides={upcoming}
+                  />
+                )}
               </div>
             );
           })}
@@ -393,7 +451,7 @@ export default function RecurringRidesPage() {
         title="Cancel Recurring Schedule?"
         message="This will permanently cancel the recurring schedule and cancel any upcoming unstarted rides generated from it."
         confirmLabel="Yes, Cancel Schedule"
-        onConfirm={handleConfirmCancel}
+        onConfirm={() => void handleConfirmCancel()}
         onClose={() => setCancelTarget(null)}
         isLoading={Boolean(actionId)}
       />
