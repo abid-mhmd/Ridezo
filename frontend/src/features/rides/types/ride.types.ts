@@ -52,6 +52,8 @@ export interface Ride {
   id: string;
   driverId: string;
   vehicleId: string;
+  recurringRideId?: string;
+  occurrenceDate?: string;
   driver?: RideDriverSummary;
   vehicle?: RideVehicleSummary;
   origin: RideLocation;

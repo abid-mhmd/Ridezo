@@ -21,7 +21,7 @@ import CoPassengerSummaryCard from '../components/CoPassengerSummaryCard';
 import BookingSidebar, {
   type PassengerDraft,
 } from '../components/BookingSidebar';
-
+import RequestRecurringSeatCard from '../../recurring-rides/components/RequestRecurringSeatCard';
 import type { Ride } from '../types/ride.types';
 import type {
   BookingPassengerDetail,
@@ -77,6 +77,9 @@ export default function RideDetailsPage() {
 
   const [ride, setRide] = useState<Ride | null>(null);
   const [selfDefaults, setSelfDefaults] = useState<PassengerDraft>(EMPTY_DRAFT);
+  const [currentUserId, setCurrentUserId] = useState<string | undefined>(
+    undefined,
+  );
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [isBooking, setIsBooking] = useState(false);
@@ -111,6 +114,7 @@ export default function RideDetailsPage() {
             : '';
 
         setRide(rideData);
+        setCurrentUserId(profile?.id);
         setSelfDefaults({
           name: profile
             ? `${profile.firstName} ${profile.lastName}`.trim()
@@ -368,6 +372,13 @@ export default function RideDetailsPage() {
               ))}
             </div>
           </section>
+
+          {ride.recurringRideId && (
+            <RequestRecurringSeatCard
+              recurringRideId={ride.recurringRideId}
+              currentUserId={currentUserId}
+            />
+          )}
 
           {/* Driver Details */}
           <section className="space-y-3 rounded-2xl border border-[#252e3e] bg-[#111722] p-5 shadow-xl sm:p-6">

@@ -2,18 +2,27 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Car, CheckCircle2, IndianRupee, Plus, Trash2 } from 'lucide-react';
-
+import {
+  formatDaysShort,
+  formatTime12h,
+} from '../../recurring-rides/constants/recurring-ride.constants';
 import LocationPicker from './LocationPicker';
-import DateTimeSelector from './DateTimeSelector';
+import RideScheduleSection from './RideScheduleSection';
 import {
   getTodayLocalDate,
   isoToDateTimeParts,
   partsToDate,
   type DateTimeParts,
 } from '../utils/date-time.utils';
-
 import type { Vehicle } from '../../vehicles/types/vehicle.types';
 import type { Ride, RideLocation, RidePreferences } from '../types/ride.types';
+
+export interface RecurringScheduleFormValues {
+  daysOfWeek: number[];
+  departureTime: string;
+  startDate: string;
+  endDate: string;
+}
 
 export interface RideFormSubmitValues {
   vehicleId: string;
@@ -26,10 +35,13 @@ export interface RideFormSubmitValues {
   pricePerSeat: number;
   preferences: RidePreferences;
   pickupInstructions?: string;
+  recurringSchedule?: RecurringScheduleFormValues;
 }
 
 interface RideFormProps {
   mode: 'create' | 'edit';
+  isRecurring?: boolean;
+  onRecurringChange?: (isRecurring: boolean) => void;
   initialRide?: Ride;
   vehicles?: Vehicle[];
   isVehiclesLoading?: boolean;
@@ -47,6 +59,8 @@ function formatSummaryDateTime(parts: DateTimeParts): string {
 
 export default function RideForm({
   mode,
+  isRecurring = false,
+  onRecurringChange,
   initialRide,
   vehicles = [],
   isVehiclesLoading = false,
@@ -58,6 +72,7 @@ export default function RideForm({
 }: RideFormProps) {
   const navigate = useNavigate();
   const isCreate = mode === 'create';
+  const showRecurring = isCreate && isRecurring;
   const today = getTodayLocalDate();
 
   // Locations
@@ -71,7 +86,7 @@ export default function RideForm({
     initialRide?.stops ?? [],
   );
 
-  // Schedule (both use identical Date + 12h Time format)
+  // One-time schedule
   const [departure, setDeparture] = useState<DateTimeParts>(() =>
     isoToDateTimeParts(initialRide?.departureTime, {
       date: today,
@@ -89,6 +104,13 @@ export default function RideForm({
       period: 'PM',
     }),
   );
+
+  // Recurring schedule
+  const [daysOfWeek, setDaysOfWeek] = useState<number[]>([1, 2, 3, 4, 5]);
+  const [recurringDepartureTime, setRecurringDepartureTime] =
+    useState<string>('08:30');
+  const [startDate, setStartDate] = useState<string>(today);
+  const [endDate, setEndDate] = useState<string>('');
 
   // Seats, Price & Vehicle
   const [selectedVehicleId, setSelectedVehicleId] = useState<string>(
@@ -119,7 +141,6 @@ export default function RideForm({
   const [pickupInstructions, setPickupInstructions] = useState<string>(
     initialRide?.pickupInstructions ?? '',
   );
-
   const [validationError, setValidationError] = useState('');
 
   const effectiveVehicleId = selectedVehicleId || vehicles[0]?.id || '';
@@ -183,6 +204,57 @@ export default function RideForm({
       return;
     }
 
+    const validStops = stops.filter(
+      (stop): stop is RideLocation => stop !== null,
+    );
+
+    const allLocations = [origin, ...validStops, destination];
+    const hasDuplicates = allLocations.some(
+      (loc, idx) =>
+        allLocations.findIndex((item) => item.placeId === loc.placeId) !== idx,
+    );
+
+    if (hasDuplicates) {
+      setValidationError(
+        'Pickup, destination, and intermediate stops must be different.',
+      );
+      return;
+    }
+
+    if (showRecurring) {
+      if (daysOfWeek.length === 0) {
+        setValidationError('Please select at least one operating day.');
+        return;
+      }
+      if (!recurringDepartureTime) {
+        setValidationError('Please select a departure time.');
+        return;
+      }
+      if (endDate && startDate && endDate < startDate) {
+        setValidationError('End date cannot be earlier than start date.');
+        return;
+      }
+
+      await onSubmit({
+        vehicleId: effectiveVehicleId,
+        origin,
+        destination,
+        stops: validStops,
+        departureTime: recurringDepartureTime,
+        totalSeats: seatsOffered,
+        pricePerSeat,
+        preferences: { smoking, pets, seatingComfort, climateControl },
+        pickupInstructions: pickupInstructions.trim(),
+        recurringSchedule: {
+          daysOfWeek,
+          departureTime: recurringDepartureTime,
+          startDate,
+          endDate,
+        },
+      });
+      return;
+    }
+
     const departureDateTime = partsToDate(departure);
     if (!departureDateTime || departureDateTime <= new Date()) {
       setValidationError('Please select a future departure date and time.');
@@ -201,23 +273,6 @@ export default function RideForm({
       arrivalIso = arrivalDateTime.toISOString();
     }
 
-    const validStops = stops.filter(
-      (stop): stop is RideLocation => stop !== null,
-    );
-
-    const allLocations = [origin, ...validStops, destination];
-    const hasDuplicates = allLocations.some(
-      (loc, idx) =>
-        allLocations.findIndex((item) => item.placeId === loc.placeId) !== idx,
-    );
-
-    if (hasDuplicates) {
-      setValidationError(
-        'Pickup, destination, and intermediate stops must be different.',
-      );
-      return;
-    }
-
     await onSubmit({
       vehicleId: effectiveVehicleId,
       origin,
@@ -227,12 +282,7 @@ export default function RideForm({
       ...(arrivalIso && { estimatedArrivalTime: arrivalIso }),
       totalSeats: seatsOffered,
       pricePerSeat,
-      preferences: {
-        smoking,
-        pets,
-        seatingComfort,
-        climateControl,
-      },
+      preferences: { smoking, pets, seatingComfort, climateControl },
       pickupInstructions: pickupInstructions.trim(),
     });
   };
@@ -318,49 +368,25 @@ export default function RideForm({
           </div>
         </section>
 
-        {/* 2. Schedule (Departure & Estimated Arrival — Identical Format) */}
-        <section className="space-y-5 rounded-2xl border border-[#252e3e] bg-[#111722] p-5 shadow-xl sm:p-6">
-          <div className="flex items-center gap-2.5 border-b border-[#252e3e] pb-3">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#8b78ff]/15 text-xs font-bold text-[#b6a8ff]">
-              2
-            </span>
-            <h2 className="text-sm font-bold text-white">
-              Schedule &amp; Estimated Arrival
-            </h2>
-          </div>
-
-          <DateTimeSelector
-            dateLabel="Departure Date *"
-            timeLabel="Departure Time *"
-            value={departure}
-            minDate={today}
-            required
-            onChange={setDeparture}
-          />
-
-          <div className="border-t border-[#252e3e]/60 pt-4">
-            <DateTimeSelector
-              dateLabel="Estimated Arrival Date (Optional)"
-              timeLabel="Estimated Arrival Time"
-              value={estimatedArrival}
-              minDate={departure.date || today}
-              onChange={setEstimatedArrival}
-              onClear={() =>
-                setEstimatedArrival({
-                  date: '',
-                  hour: '12',
-                  minute: '00',
-                  period: 'PM',
-                })
-              }
-            />
-          </div>
-
-          <p className="text-[10px] text-[#657086]">
-            Choose a future departure time. If you set an estimated arrival
-            date, make sure it is after departure.
-          </p>
-        </section>
+        {/* 2. When are you travelling? */}
+        <RideScheduleSection
+          isCreate={isCreate}
+          isRecurring={isRecurring}
+          onRecurringChange={onRecurringChange}
+          today={today}
+          departure={departure}
+          onDepartureChange={setDeparture}
+          estimatedArrival={estimatedArrival}
+          onEstimatedArrivalChange={setEstimatedArrival}
+          daysOfWeek={daysOfWeek}
+          onDaysChange={setDaysOfWeek}
+          recurringDepartureTime={recurringDepartureTime}
+          onRecurringDepartureTimeChange={setRecurringDepartureTime}
+          startDate={startDate}
+          onStartDateChange={setStartDate}
+          endDate={endDate}
+          onEndDateChange={setEndDate}
+        />
 
         {/* 3. Seats & Price */}
         <section className="space-y-4 rounded-2xl border border-[#252e3e] bg-[#111722] p-5 shadow-xl sm:p-6">
@@ -655,10 +681,14 @@ export default function RideForm({
         <div className="space-y-4 rounded-2xl border border-[#252e3e] bg-[#111722] p-5 shadow-2xl">
           <div className="flex items-center justify-between border-b border-[#252e3e] pb-3">
             <h3 className="text-xs font-bold uppercase tracking-wider text-white">
-              Ride Summary
+              {showRecurring ? 'Schedule Summary' : 'Ride Summary'}
             </h3>
             <span className="font-mono text-[10px] text-[#36e0c0]">
-              {isCreate ? 'NEW RIDE' : 'EDIT RIDE'}
+              {showRecurring
+                ? 'RECURRING'
+                : isCreate
+                  ? 'NEW RIDE'
+                  : 'EDIT RIDE'}
             </span>
           </div>
 
@@ -675,19 +705,40 @@ export default function RideForm({
           </div>
 
           <div className="space-y-2.5 text-xs">
-            <div className="flex justify-between border-b border-[#252e3e]/50 pb-2">
-              <span className="text-[#929bad]">Departure</span>
-              <span className="font-medium text-white">
-                {formatSummaryDateTime(departure)}
-              </span>
-            </div>
+            {showRecurring ? (
+              <>
+                <div className="flex justify-between border-b border-[#252e3e]/50 pb-2">
+                  <span className="text-[#929bad]">Days</span>
+                  <span className="font-medium text-white">
+                    {daysOfWeek.length > 0
+                      ? formatDaysShort(daysOfWeek)
+                      : 'Select days'}
+                  </span>
+                </div>
+                <div className="flex justify-between border-b border-[#252e3e]/50 pb-2">
+                  <span className="text-[#929bad]">Departure</span>
+                  <span className="font-medium text-white">
+                    {formatTime12h(recurringDepartureTime)} IST
+                  </span>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex justify-between border-b border-[#252e3e]/50 pb-2">
+                  <span className="text-[#929bad]">Departure</span>
+                  <span className="font-medium text-white">
+                    {formatSummaryDateTime(departure)}
+                  </span>
+                </div>
 
-            <div className="flex justify-between border-b border-[#252e3e]/50 pb-2">
-              <span className="text-[#929bad]">Est. Arrival</span>
-              <span className="font-medium text-white">
-                {formatSummaryDateTime(estimatedArrival)}
-              </span>
-            </div>
+                <div className="flex justify-between border-b border-[#252e3e]/50 pb-2">
+                  <span className="text-[#929bad]">Est. Arrival</span>
+                  <span className="font-medium text-white">
+                    {formatSummaryDateTime(estimatedArrival)}
+                  </span>
+                </div>
+              </>
+            )}
 
             <div className="flex justify-between border-b border-[#252e3e]/50 pb-2">
               <span className="text-[#929bad]">
@@ -751,12 +802,16 @@ export default function RideForm({
             className="w-full cursor-pointer rounded-xl bg-gradient-to-r from-[#8b78ff] to-[#ec4899] px-6 py-3.5 text-xs font-semibold text-white shadow-xl transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isSubmitting
-              ? isCreate
-                ? 'Publishing Ride...'
-                : 'Updating Ride...'
-              : isCreate
-                ? '🚀 Publish Ride'
-                : 'Save Changes'}
+              ? showRecurring
+                ? 'Creating Schedule...'
+                : isCreate
+                  ? 'Publishing Ride...'
+                  : 'Updating Ride...'
+              : showRecurring
+                ? 'Create Recurring Schedule'
+                : isCreate
+                  ? '🚀 Publish Ride'
+                  : 'Save Changes'}
           </button>
 
           {onCancel && (
