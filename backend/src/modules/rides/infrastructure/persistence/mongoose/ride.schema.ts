@@ -117,7 +117,7 @@ export class Ride {
   recurringRideId?: Types.ObjectId;
 
   @Prop({
-    type: string,
+    type: String,
     required: false,
     trim: true,
   })

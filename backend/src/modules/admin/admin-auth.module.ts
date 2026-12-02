@@ -41,7 +41,7 @@ import { RidesModule } from '../rides/rides.module';
 import { AdminRidesController } from './presentation/admin-rides.controller';
 import { REVIEW_USER_IDENTITY_USE_CASE } from './application/interfaces/review-user-identity.use-case.interface';
 import { ReviewUserIdentityUseCase } from './application/use-cases/review-user-identity.use-case';
-import { RecurringRidesController } from '../recurring-rides/presentation/recurring-rides.controller';
+import { RecurringRidesModule } from '../recurring-rides/recurring-rides.module';
 import { AdminRecurringRidesController } from './presentation/admin-recurring-rides.controller';
 
 @Module({
@@ -52,7 +52,7 @@ import { AdminRecurringRidesController } from './presentation/admin-recurring-ri
     BookingsModule,
     VehiclesModule,
     SecurityModule,
-    RecurringRidesController,
+    RecurringRidesModule,
   ],
   controllers: [
     AdminAuthController,

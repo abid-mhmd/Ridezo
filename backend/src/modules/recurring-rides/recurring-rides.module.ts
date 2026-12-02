@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
-
+import { UsersModule } from '../users/users.module';
+import { SecurityModule } from '../../infrastructure/redis/security/security.module';
 import { RedisModule } from '../../infrastructure/redis/redis.module';
 import { BookingsModule } from '../bookings/bookings.module';
 import { RidesModule } from '../rides/rides.module';
@@ -47,6 +48,8 @@ import { RecurringRidesController } from './presentation/recurring-rides.control
       { name: RecurringSubscription.name, schema: RecurringSubscriptionSchema },
     ]),
     RedisModule,
+    SecurityModule,
+    UsersModule,
     RidesModule,
     BookingsModule,
     VehiclesModule,
