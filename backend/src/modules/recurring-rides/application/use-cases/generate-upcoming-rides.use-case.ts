@@ -206,6 +206,7 @@ export class GenerateUpcomingRidesUseCase implements IGenerateUpcomingRidesUseCa
           seatsRequested: sub.seatsRequested,
           pricePerSeat: seatFare.getAmount(),
           totalPrice: totalFare.getAmount(),
+          passengers: [],
           message: sub.message || 'Auto-booked via recurring commute',
           status: BookingStatus.ACCEPTED,
           driverSnapshot: {
