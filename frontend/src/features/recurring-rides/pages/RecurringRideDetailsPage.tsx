@@ -329,9 +329,10 @@ export default function RecurringRideDetailsPage() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2.5">
                         <UserAvatar
-                          name={fullName}
-                          photoUrl={sub.passenger?.profilePhoto}
-                          size="sm"
+                          firstName={sub.passenger?.firstName}
+                          lastName={sub.passenger?.lastName}
+                          profilePhoto={sub.passenger?.profilePhoto}
+                          size="small"
                         />
                         <div>
                           <p className="font-semibold text-white">{fullName}</p>
