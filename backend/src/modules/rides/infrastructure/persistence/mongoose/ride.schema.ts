@@ -1,15 +1,12 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
-
 import { RideStatus } from '../../../domain/enums/ride.enums';
-
 import {
   SmokingPreference,
   PetPreference,
   SeatingComfortPreference,
   ClimateControlPreference,
 } from '../../../../users/domain/enums/user.enums';
-import { string } from 'joi';
 
 export type RideDocument = HydratedDocument<Ride> & {
   createdAt: Date;

@@ -69,6 +69,8 @@ export class RideMapper {
       ...(ride.coPassengerSummary && {
         coPassengerSummary: { ...ride.coPassengerSummary },
       }),
+      ...(ride.recurringRideId && { recurringRideId: ride.recurringRideId }),
+      ...(ride.occurrenceDate && { occurrenceDate: ride.occurrenceDate }),
       pickupInstructions: ride.pickupInstructions,
       status: ride.status,
       createdAt: ride.createdAt,

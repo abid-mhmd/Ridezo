@@ -20,7 +20,7 @@ export function buildIstDepartureDate(dateStr: string, timeHHmm: string): Date {
 }
 
 export function getIstDayOfWeek(dateStr: string): number {
-  return new Date(`${dateStr}T00:00:00+05:30`).getUTCDay();
+  return new Date(`${dateStr}T12:00:00Z`).getUTCDay();
 }
 
 export function computeUpcomingOccurrences(params: {

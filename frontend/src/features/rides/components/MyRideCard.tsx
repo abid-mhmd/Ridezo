@@ -3,6 +3,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Eye,
+  Repeat,
   ShieldCheck,
   Users,
 } from 'lucide-react';
@@ -17,6 +18,7 @@ interface MyRideCardProps {
   isCancelling: boolean;
   pendingBookings: Booking[];
   acceptedBookings: Booking[];
+  pendingRecurringCount?: number;
 }
 
 function getStatusStyle(status: RideStatus): string {
@@ -82,6 +84,7 @@ export default function MyRideCard({
   isCancelling,
   pendingBookings,
   acceptedBookings,
+  pendingRecurringCount = 0,
 }: MyRideCardProps) {
   const navigate = useNavigate();
 
@@ -108,7 +111,7 @@ export default function MyRideCard({
       <div className="space-y-4 p-4 sm:p-5">
         {/* Role & Status */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#252e3e] pb-3">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full border border-purple-500/30 bg-purple-500/15 px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#b6a8ff]">
               🚗 YOU&apos;RE DRIVING
             </span>
@@ -118,6 +121,19 @@ export default function MyRideCard({
             >
               {ride.status}
             </span>
+
+            {ride.recurringRideId && (
+              <button
+                type="button"
+                onClick={() =>
+                  navigate(`/recurring-rides/${ride.recurringRideId}`)
+                }
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#8b78ff]/40 bg-[#8b78ff]/15 px-2.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-[#c4b8ff] transition hover:bg-[#8b78ff]/25"
+              >
+                <Repeat size={10} />
+                Recurring
+              </button>
+            )}
 
             {durationLabel && (
               <span className="rounded-full border border-[#252e3e] bg-[#080b12] px-2 py-0.5 text-[9px] font-medium text-[#929bad]">
@@ -164,7 +180,7 @@ export default function MyRideCard({
               </div>
             </div>
 
-            {/* Pending Requests — only shown when pending requests exist */}
+            {/* Pending Single-Ride Requests */}
             {isActiveRide && pendingCount > 0 && (
               <div className="space-y-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs">
                 <div className="flex items-center justify-between">
@@ -183,7 +199,36 @@ export default function MyRideCard({
               </div>
             )}
 
-            {/* Confirmed Bookings — only shown when accepted bookings exist */}
+            {/* Pending Recurring Commuter Requests */}
+            {isActiveRide &&
+              ride.recurringRideId &&
+              pendingRecurringCount > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#8b78ff]/35 bg-[#8b78ff]/10 p-3 text-xs">
+                  <div className="space-y-0.5">
+                    <span className="flex items-center gap-1.5 font-bold text-[#d4cbff]">
+                      <Repeat size={13} />
+                      {pendingRecurringCount} Pending Recurring Commuter Request
+                      {pendingRecurringCount === 1 ? '' : 's'}
+                    </span>
+                    <p className="text-[11px] text-[#c7cddd]">
+                      Review default passenger requests on this recurring
+                      schedule.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigate(`/recurring-rides/${ride.recurringRideId}`)
+                    }
+                    className="cursor-pointer rounded-lg bg-[#8b78ff] px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#7965ed]"
+                  >
+                    Review Schedule
+                  </button>
+                </div>
+              )}
+
+            {/* Confirmed Bookings */}
             {acceptedCount > 0 && (
               <div className="space-y-2.5 rounded-xl border border-[#36e0c0]/30 bg-[#36e0c0]/10 p-3 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">

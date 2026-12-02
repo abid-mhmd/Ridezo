@@ -6,6 +6,7 @@ import {
   Wind,
   Star,
   BadgeCheck,
+  Repeat,
   ArrowRight,
   CarFront,
   Users,
@@ -318,6 +319,12 @@ export default function RideCard({
             {formatPreference(label!)}
           </span>
         ))}
+        {ride.recurringRideId && (
+          <span className="inline-flex items-center gap-1 rounded-lg border border-[#8b78ff]/35 bg-[#8b78ff]/15 px-2 py-1 text-[9px] font-semibold text-[#d4cbff]">
+            <Repeat size={10} />
+            Recurring Available
+          </span>
+        )}
       </div>
 
       {/* Pickup Instructions */}

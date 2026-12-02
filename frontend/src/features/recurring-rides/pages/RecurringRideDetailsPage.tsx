@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -43,30 +43,49 @@ export default function RecurringRideDetailsPage() {
   const [error, setError] = useState('');
   const [busySubId, setBusySubId] = useState<string | null>(null);
 
-  const loadDetails = useCallback(
-    async (showSpinner = true) => {
-      if (!id) return;
-      if (showSpinner) setLoading(true);
-      setError('');
-      try {
-        const res = await getRecurringRideDetails(id);
-        setDetails(res);
-      } catch (err) {
-        setError(
-          err instanceof Error
-            ? err.message
-            : 'Failed to load recurring schedule details.',
-        );
-      } finally {
-        if (showSpinner) setLoading(false);
-      }
-    },
-    [id],
-  );
-
   useEffect(() => {
-    void loadDetails(true);
-  }, [loadDetails]);
+    if (!id) return;
+    let active = true;
+
+    async function fetchInitialDetails() {
+      try {
+        const res = await getRecurringRideDetails(id!);
+        if (active) {
+          setDetails(res);
+          setError('');
+        }
+      } catch (err) {
+        if (active) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : 'Failed to load recurring schedule details.',
+          );
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    void fetchInitialDetails();
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  async function refreshDetails() {
+    if (!id) return;
+    try {
+      const res = await getRecurringRideDetails(id);
+      setDetails(res);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Failed to refresh recurring schedule details.',
+      );
+    }
+  }
 
   async function handleRespond(
     sub: RecurringSubscription,
@@ -76,8 +95,7 @@ export default function RecurringRideDetailsPage() {
     setError('');
     try {
       await respondToRecurringSubscription(sub.id, { status });
-      // Refresh full details so upcoming ride seat counts reflect backfilled bookings
-      await loadDetails(false);
+      await refreshDetails();
     } catch (err) {
       setError(
         err instanceof Error
@@ -94,7 +112,7 @@ export default function RecurringRideDetailsPage() {
     setError('');
     try {
       await cancelRecurringSubscription(subId);
-      await loadDetails(false);
+      await refreshDetails();
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Failed to remove commuter.',
@@ -104,7 +122,10 @@ export default function RecurringRideDetailsPage() {
     }
   }
 
-  const subscriptions = details?.subscriptions ?? [];
+  const subscriptions = useMemo(
+    () => details?.subscriptions ?? [],
+    [details?.subscriptions],
+  );
   const pendingCount = subscriptions.filter(
     (s) => s.status === 'pending',
   ).length;
@@ -118,7 +139,6 @@ export default function RecurringRideDetailsPage() {
         ? subscriptions
         : subscriptions.filter((s) => s.status === subFilter);
 
-    // Always show pending requests at the top
     return [...list].sort((a, b) => {
       if (a.status === 'pending' && b.status !== 'pending') return -1;
       if (a.status !== 'pending' && b.status === 'pending') return 1;
