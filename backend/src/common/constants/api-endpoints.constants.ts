@@ -42,5 +42,9 @@ export const API_ENDPOINTS = {
     VEHICLE_BY_ID: '/:vehicleId',
     REVIEW_VEHICLE_DOCUMENT: ':vehicleId/documents/:documentId/review',
     UPDATE_VEHICLE_STATUS: '/:vehicleId/status',
+    RECURRING_RIDES: 'admin/recurring-rides',
+    RECURRING_RIDE_BY_ID: ':id',
+    RECURRING_RIDE_STATUS: ':id/status',
+    RUN_RECURRING_GENERATION: 'run-generation',
   },
 } as const;
