@@ -2,11 +2,11 @@ import type { RideEntity } from '../../../rides/domain/entities/ride.entity';
 import type { RecurringRideEntity } from '../../domain/entities/recurring-ride.entity';
 import type { RecurringSubscriptionEntity } from '../../domain/entities/recurring-subscription.entity';
 import type {
-  RecurringRideDetailsResponseDto,
   RecurringRideResponseDto,
+  RecurringRideDetailsResponseDto,
   RecurringSubscriptionResponseDto,
   UpcomingGeneratedRideSummaryDto,
-} from './recurring-ride-response.dto';
+} from '../dto/recurring-ride-response.dto';
 
 export class RecurringRideMapper {
   static toResponse(entity: RecurringRideEntity): RecurringRideResponseDto {

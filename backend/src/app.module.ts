@@ -12,6 +12,8 @@ import { AdminAuthModule } from './modules/admin/admin-auth.module';
 import { VehiclesModule } from './modules/vehicles/vehicles.module';
 import { RidesModule } from './modules/rides/rides.module';
 import { BookingsModule } from './modules/bookings/bookings.module';
+import { ScheduleModule } from '@nestjs/schedule';
+import { RecurringRidesModule } from './modules/recurring-rides/recurring-rides.module';
 
 @Module({
   imports: [
@@ -62,6 +64,8 @@ import { BookingsModule } from './modules/bookings/bookings.module';
     RedisModule,
     BookingsModule,
     AdminAuthModule,
+    ScheduleModule.forRoot(),
+    RecurringRidesModule,
   ],
   controllers: [AppController],
   providers: [AppService],
