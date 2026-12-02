@@ -50,6 +50,7 @@ import AdminVehiclesPage from './features/admin/vehicles/pages/AdminVehiclesPage
 import DriverRideDetailsPage from './features/rides/pages/DriverRideDetailsPage';
 import RecurringRidesPage from './features/recurring-rides/pages/RecurringRidesPage';
 import RecurringRideDetailsPage from './features/recurring-rides/pages/RecurringRideDetailsPage';
+import AdminRecurringRidesPage from './features/admin/recurring-rides/pages/AdminRecurringRidesPage';
 
 function GoogleCallbackHandler({
   onLoginSuccess,
@@ -319,6 +320,12 @@ function App() {
           <Route
             path="rides"
             element={<AdminRidesPage accessToken={adminAccessToken!} />}
+          />
+          <Route
+            path="recurring-rides"
+            element={
+              <AdminRecurringRidesPage accessToken={adminAccessToken!} />
+            }
           />
         </Route>
 

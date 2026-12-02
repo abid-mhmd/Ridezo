@@ -44,6 +44,13 @@ export const API_ENDPOINTS = {
       `/admin/vehicles/${vehicleId}/documents/${documentId}/review`,
     UPDATE_VEHICLE_STATUS: (vehicleId: string) =>
       `/admin/vehicles/${vehicleId}/status`,
+
+    RECURRING_RIDES: '/admin/recurring-rides',
+    RECURRING_RIDE_BY_ID: (id: string) =>
+      `/admin/recurring-rides/${encodeURIComponent(id)}`,
+    UPDATE_RECURRING_RIDE_STATUS: (id: string) =>
+      `/admin/recurring-rides/${encodeURIComponent(id)}/status`,
+    RUN_RECURRING_GENERATION: '/admin/recurring-rides/run-generation',
   },
 
   RECURRING_RIDES: {

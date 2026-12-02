@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-
 import {
   FiUsers,
   FiCalendar,
@@ -8,6 +7,7 @@ import {
   FiLogOut,
   FiX,
   FiNavigation,
+  FiRepeat,
 } from 'react-icons/fi';
 
 interface AdminSidebarProps {
@@ -26,6 +26,11 @@ const navigationItems = [
     label: 'Rides',
     path: '/admin/rides',
     icon: <FiNavigation size={17} className="shrink-0" />,
+  },
+  {
+    label: 'Recurring Rides',
+    path: '/admin/recurring-rides',
+    icon: <FiRepeat size={17} className="shrink-0" />,
   },
   {
     label: 'Bookings',
@@ -56,7 +61,6 @@ export default function AdminSidebar({
     if (!isMobileOpen) return;
 
     const previousOverflow = document.body.style.overflow;
-
     document.body.style.overflow = 'hidden';
 
     return () => {
@@ -178,7 +182,7 @@ export default function AdminSidebar({
           <button
             type="button"
             onClick={() => void onLogout()}
-            className="flex w-full items-center gap-3 rounded-xl border border-transparent px-3 py-2.5 text-xs font-medium text-[#A7B0C0] transition hover:border-red-500/10 hover:bg-red-500/10 hover:text-red-300"
+            className="flex w-full cursor-pointer items-center gap-3 rounded-xl border border-transparent px-3 py-2.5 text-xs font-medium text-[#A7B0C0] transition hover:border-red-500/10 hover:bg-red-500/10 hover:text-red-300"
           >
             <FiLogOut size={16} className="shrink-0" />
 
