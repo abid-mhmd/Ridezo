@@ -45,4 +45,17 @@ export const API_ENDPOINTS = {
     UPDATE_VEHICLE_STATUS: (vehicleId: string) =>
       `/admin/vehicles/${vehicleId}/status`,
   },
+
+  RECURRING_RIDES: {
+    ROOT: '/recurring-rides',
+    MY_TEMPLATES: '/recurring-rides/my-templates',
+    MY_SUBSCRIPTIONS: '/recurring-rides/my-subscriptions',
+    BY_ID: (id: string) => `/recurring-rides/${id}`,
+    STATUS: (id: string) => `/recurring-rides/${id}/status`,
+    SUBSCRIPTIONS: (id: string) => `/recurring-rides/${id}/subscriptions`,
+    RESPOND_SUBSCRIPTION: (subId: string) =>
+      `/recurring-rides/subscriptions/${subId}/respond`,
+    CANCEL_SUBSCRIPTION: (subId: string) =>
+      `/recurring-rides/subscriptions/${subId}/cancel`,
+  },
 } as const;
