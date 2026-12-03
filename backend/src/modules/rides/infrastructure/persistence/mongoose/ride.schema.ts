@@ -203,6 +203,6 @@ RideSchema.index({ status: 1, departureTime: 1 });
 RideSchema.index({ 'origin.coordinates': '2dsphere' });
 RideSchema.index({ 'destination.coordinates': '2dsphere' });
 RideSchema.index(
-  { recurringRideId: 1, occurrencedate: 1 },
+  { recurringRideId: 1, occurrenceDate: 1 },
   { unique: true, sparse: true },
 );
