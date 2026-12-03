@@ -48,6 +48,10 @@ export class UpdateRecurringRideDto {
 
   @IsOptional()
   @IsDateString()
+  startDate?: string;
+
+  @IsOptional()
+  @IsDateString()
   endDate?: string | null;
 
   @IsOptional()

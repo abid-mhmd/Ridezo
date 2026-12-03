@@ -93,6 +93,9 @@ export default function EditRidePage() {
           stops: values.stops,
           daysOfWeek: values.recurringSchedule.daysOfWeek,
           departureTime: values.recurringSchedule.departureTime,
+          ...(values.recurringSchedule.startDate && {
+            startDate: values.recurringSchedule.startDate,
+          }),
           endDate: values.recurringSchedule.endDate || null,
           pricePerSeat: values.pricePerSeat,
           preferences: values.preferences,

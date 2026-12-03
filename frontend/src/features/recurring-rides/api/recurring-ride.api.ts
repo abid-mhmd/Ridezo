@@ -144,6 +144,7 @@ export async function updateRecurringRide(
       | 'stops'
       | 'daysOfWeek'
       | 'departureTime'
+      | 'startDate'
       | 'endDate'
       | 'pricePerSeat'
       | 'preferences'

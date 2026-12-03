@@ -49,6 +49,22 @@ export class UpdateRecurringRideUseCase implements IUpdateRecurringRideUseCase {
       dto.pricePerSeat !== undefined
         ? Money.create(dto.pricePerSeat).getAmount()
         : undefined;
+    const nextStartDate = dto.startDate
+      ? new Date(dto.startDate)
+      : existing.startDate;
+    const nextEndDate =
+      dto.endDate !== undefined
+        ? dto.endDate
+          ? new Date(dto.endDate)
+          : null
+        : existing.endDate;
+
+    if (nextEndDate && nextEndDate < nextStartDate) {
+      throw new BadRequestException(
+        'End date cannot be earlier than start date.',
+      );
+    }
+
     const updated = await this._recurringRideRepository.update(
       scheduleId,
       driverId,
@@ -60,9 +76,8 @@ export class UpdateRecurringRideUseCase implements IUpdateRecurringRideUseCase {
           daysOfWeek: [...new Set(dto.daysOfWeek)].sort((a, b) => a - b),
         }),
         ...(dto.departureTime && { departureTime: dto.departureTime }),
-        ...(dto.endDate !== undefined && {
-          endDate: dto.endDate ? new Date(dto.endDate) : null,
-        }),
+        ...(dto.startDate && { startDate: nextStartDate }),
+        ...(dto.endDate !== undefined && { endDate: nextEndDate }),
         ...(dto.totalSeats !== undefined && { totalSeats: dto.totalSeats }),
         ...(pricePerSeat !== undefined && { pricePerSeat }),
         ...(dto.preferences && { preferences: dto.preferences }),
