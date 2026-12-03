@@ -390,6 +390,10 @@ function App() {
             path="/recurring-rides/:id"
             element={<RecurringRideDetailsPage />}
           />
+          <Route
+            path="/recurring-rides/:scheduleId/edit"
+            element={<EditRidePage />}
+          />
           <Route path="/rides/:rideId/edit" element={<EditRidePage />} />
           <Route path="/bookings/:bookingId" element={<BookingDetailsPage />} />
           <Route

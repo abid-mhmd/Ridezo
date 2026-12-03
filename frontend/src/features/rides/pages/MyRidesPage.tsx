@@ -17,7 +17,6 @@ import {
   getDriverBookingRequests,
   cancelBooking,
 } from '../../bookings/api/booking.api';
-import { getRecurringRideDetails } from '../../recurring-rides/api/recurring-ride.api';
 
 import type { Ride } from '../types/ride.types';
 import type { Booking } from '../../bookings/types/booking-types';
@@ -49,8 +48,6 @@ export default function MyRidesPage() {
   const [rides, setRides] = useState<Ride[]>([]);
   const [myBookings, setMyBookings] = useState<Booking[]>([]);
   const [receivedRequests, setReceivedRequests] = useState<Booking[]>([]);
-  const [pendingRecurringByScheduleId, setPendingRecurringByScheduleId] =
-    useState<Record<string, number>>({});
 
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('all');
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('all');
@@ -124,7 +121,10 @@ export default function MyRidesPage() {
         const requestPayload =
           requestResult.status === 'fulfilled' ? requestResult.value : null;
 
-        const nextRides = extractArray<Ride>(ridePayload, ['rides', 'data']);
+        const nextRides = extractArray<Ride>(ridePayload, [
+          'rides',
+          'data',
+        ]).filter((ride) => !ride.recurringRideId);
         const nextBookings = extractArray<Booking>(bookingPayload, [
           'bookings',
           'data',
@@ -145,35 +145,6 @@ export default function MyRidesPage() {
             Number(bookingPayload?.totalPages) || 1,
           ),
         );
-
-        // Fetch pending recurring commuter counts for unique schedules in this page
-        const uniqueRecurringIds = [
-          ...new Set(
-            nextRides
-              .map((r) => r.recurringRideId)
-              .filter((id): id is string => Boolean(id)),
-          ),
-        ];
-
-        if (uniqueRecurringIds.length > 0) {
-          const recurringResults = await Promise.allSettled(
-            uniqueRecurringIds.map((id) => getRecurringRideDetails(id)),
-          );
-          if (!isMounted) return;
-
-          const pendingMap: Record<string, number> = {};
-          recurringResults.forEach((result, idx) => {
-            if (result.status === 'fulfilled') {
-              pendingMap[uniqueRecurringIds[idx]] =
-                result.value.subscriptions.filter(
-                  (sub) => sub.status === 'pending',
-                ).length;
-            }
-          });
-          setPendingRecurringByScheduleId(pendingMap);
-        } else {
-          setPendingRecurringByScheduleId({});
-        }
       } catch (err) {
         if (isMounted) {
           setError(
@@ -272,15 +243,6 @@ export default function MyRidesPage() {
     [receivedRequests],
   );
 
-  const totalPendingRecurringRequests = useMemo(
-    () =>
-      Object.values(pendingRecurringByScheduleId).reduce(
-        (sum, count) => sum + count,
-        0,
-      ),
-    [pendingRecurringByScheduleId],
-  );
-
   const hasVisibleActivities = rides.length > 0 || myBookings.length > 0;
 
   return (
@@ -320,11 +282,6 @@ export default function MyRidesPage() {
           >
             <Repeat size={14} />
             Recurring Schedules
-            {totalPendingRecurringRequests > 0 && (
-              <span className="rounded-full bg-amber-500/25 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">
-                {totalPendingRecurringRequests}
-              </span>
-            )}
           </button>
 
           <button
@@ -493,11 +450,6 @@ export default function MyRidesPage() {
               isCancelling={cancellingRideId === ride.id}
               pendingBookings={bookingsByRide[ride.id]?.pending ?? []}
               acceptedBookings={bookingsByRide[ride.id]?.accepted ?? []}
-              pendingRecurringCount={
-                ride.recurringRideId
-                  ? (pendingRecurringByScheduleId[ride.recurringRideId] ?? 0)
-                  : 0
-              }
             />
           ))}
 

@@ -8,6 +8,7 @@ import {
   Pause,
   Play,
   Plus,
+  Pencil,
   Repeat,
   Search,
   XCircle,
@@ -347,6 +348,16 @@ export default function RecurringRidesPage() {
                         >
                           <XCircle size={13} />
                           Cancel
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            navigate(`/recurring-rides/${schedule.id}/edit`)
+                          }
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#30394b] bg-[#161b27] px-3 py-1.5 text-xs font-medium text-[#d4d9e8] transition hover:text-white"
+                        >
+                          <Pencil size={13} />
+                          Edit
                         </button>
                       </>
                     )}

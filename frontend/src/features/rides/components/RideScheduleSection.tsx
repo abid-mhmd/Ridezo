@@ -40,7 +40,7 @@ export default function RideScheduleSection({
   endDate,
   onEndDateChange,
 }: RideScheduleSectionProps) {
-  const showRecurring = isCreate && isRecurring;
+  const showRecurring = isRecurring;
 
   return (
     <section className="space-y-5 rounded-2xl border border-[#252e3e] bg-[#111722] p-5 shadow-xl sm:p-6">

@@ -6,6 +6,7 @@ import {
   formatDaysShort,
   formatTime12h,
 } from '../../recurring-rides/constants/recurring-ride.constants';
+import type { RecurringRide } from '../../recurring-rides/types/recurring-ride.types';
 import LocationPicker from './LocationPicker';
 import RideScheduleSection from './RideScheduleSection';
 import {
@@ -43,6 +44,7 @@ interface RideFormProps {
   isRecurring?: boolean;
   onRecurringChange?: (isRecurring: boolean) => void;
   initialRide?: Ride;
+  initialRecurringRide?: RecurringRide;
   vehicles?: Vehicle[];
   isVehiclesLoading?: boolean;
   vehicleError?: string;
@@ -62,6 +64,7 @@ export default function RideForm({
   isRecurring = false,
   onRecurringChange,
   initialRide,
+  initialRecurringRide,
   vehicles = [],
   isVehiclesLoading = false,
   vehicleError = '',
@@ -72,18 +75,18 @@ export default function RideForm({
 }: RideFormProps) {
   const navigate = useNavigate();
   const isCreate = mode === 'create';
-  const showRecurring = isCreate && isRecurring;
+  const showRecurring = isRecurring;
   const today = getTodayLocalDate();
 
   // Locations
   const [origin, setOrigin] = useState<RideLocation | null>(
-    initialRide?.origin ?? null,
+    initialRecurringRide?.origin ?? initialRide?.origin ?? null,
   );
   const [destination, setDestination] = useState<RideLocation | null>(
-    initialRide?.destination ?? null,
+    initialRecurringRide?.destination ?? initialRide?.destination ?? null,
   );
   const [stops, setStops] = useState<(RideLocation | null)[]>(
-    initialRide?.stops ?? [],
+    initialRecurringRide?.stops ?? initialRide?.stops ?? [],
   );
 
   // One-time schedule
@@ -106,40 +109,70 @@ export default function RideForm({
   );
 
   // Recurring schedule
-  const [daysOfWeek, setDaysOfWeek] = useState<number[]>([1, 2, 3, 4, 5]);
-  const [recurringDepartureTime, setRecurringDepartureTime] =
-    useState<string>('08:30');
-  const [startDate, setStartDate] = useState<string>(today);
-  const [endDate, setEndDate] = useState<string>('');
+  const [daysOfWeek, setDaysOfWeek] = useState<number[]>(
+    initialRecurringRide?.daysOfWeek ?? [1, 2, 3, 4, 5],
+  );
+  const [recurringDepartureTime, setRecurringDepartureTime] = useState<string>(
+    initialRecurringRide?.departureTime ?? '08:30',
+  );
+  const [startDate, setStartDate] = useState<string>(
+    initialRecurringRide?.startDate
+      ? initialRecurringRide.startDate.slice(0, 10)
+      : today,
+  );
+  const [endDate, setEndDate] = useState<string>(
+    initialRecurringRide?.endDate
+      ? initialRecurringRide.endDate.slice(0, 10)
+      : '',
+  );
 
   // Seats, Price & Vehicle
   const [selectedVehicleId, setSelectedVehicleId] = useState<string>(
-    initialRide?.vehicleId ?? vehicles[0]?.id ?? '',
+    initialRecurringRide?.vehicleId ??
+      initialRide?.vehicleId ??
+      vehicles[0]?.id ??
+      '',
   );
   const [seatsOffered, setSeatsOffered] = useState<number>(
-    initialRide?.totalSeats ?? 1,
+    initialRecurringRide?.totalSeats ?? initialRide?.totalSeats ?? 1,
   );
   const [pricePerSeat, setPricePerSeat] = useState<number>(
-    initialRide?.pricePerSeat ?? 350,
+    initialRecurringRide?.pricePerSeat ?? initialRide?.pricePerSeat ?? 350,
   );
 
   // Preferences
   const [smoking, setSmoking] = useState<
     NonNullable<RidePreferences['smoking']>
-  >(initialRide?.preferences?.smoking ?? 'non-smoking');
+  >(
+    initialRecurringRide?.preferences?.smoking ??
+      initialRide?.preferences?.smoking ??
+      'non-smoking',
+  );
   const [pets, setPets] = useState<NonNullable<RidePreferences['pets']>>(
-    initialRide?.preferences?.pets ?? 'not-allowed',
+    initialRecurringRide?.preferences?.pets ??
+      initialRide?.preferences?.pets ??
+      'not-allowed',
   );
   const [seatingComfort, setSeatingComfort] = useState<
     NonNullable<RidePreferences['seatingComfort']>
-  >(initialRide?.preferences?.seatingComfort ?? 'no-preference');
+  >(
+    initialRecurringRide?.preferences?.seatingComfort ??
+      initialRide?.preferences?.seatingComfort ??
+      'no-preference',
+  );
   const [climateControl, setClimateControl] = useState<
     NonNullable<RidePreferences['climateControl']>
-  >(initialRide?.preferences?.climateControl ?? 'ac-preferred');
+  >(
+    initialRecurringRide?.preferences?.climateControl ??
+      initialRide?.preferences?.climateControl ??
+      'ac-preferred',
+  );
 
   // Pickup instructions
   const [pickupInstructions, setPickupInstructions] = useState<string>(
-    initialRide?.pickupInstructions ?? '',
+    initialRecurringRide?.pickupInstructions ??
+      initialRide?.pickupInstructions ??
+      '',
   );
   const [validationError, setValidationError] = useState('');
 
@@ -289,6 +322,18 @@ export default function RideForm({
 
   const displayError = validationError || submitError;
   const validStopCount = stops.filter((stop) => stop !== null).length;
+
+  const summarySeatsLabel = isCreate
+    ? 'Passenger Seats'
+    : showRecurring
+      ? 'Seat Capacity'
+      : 'Available Seats';
+
+  const summarySeatsValue = isCreate
+    ? seatsOffered
+    : showRecurring
+      ? (initialRecurringRide?.totalSeats ?? seatsOffered)
+      : (initialRide?.availableSeats ?? 0);
 
   return (
     <form
@@ -685,7 +730,9 @@ export default function RideForm({
             </h3>
             <span className="font-mono text-[10px] text-[#36e0c0]">
               {showRecurring
-                ? 'RECURRING'
+                ? isCreate
+                  ? 'RECURRING'
+                  : 'EDIT SCHEDULE'
                 : isCreate
                   ? 'NEW RIDE'
                   : 'EDIT RIDE'}
@@ -741,12 +788,9 @@ export default function RideForm({
             )}
 
             <div className="flex justify-between border-b border-[#252e3e]/50 pb-2">
-              <span className="text-[#929bad]">
-                {isCreate ? 'Passenger Seats' : 'Available Seats'}
-              </span>
+              <span className="text-[#929bad]">{summarySeatsLabel}</span>
               <span className="font-medium text-white">
-                {isCreate ? seatsOffered : (initialRide?.availableSeats ?? 0)}{' '}
-                seat(s)
+                {summarySeatsValue} seat(s)
               </span>
             </div>
 
@@ -803,12 +847,16 @@ export default function RideForm({
           >
             {isSubmitting
               ? showRecurring
-                ? 'Creating Schedule...'
+                ? isCreate
+                  ? 'Creating Schedule...'
+                  : 'Updating Schedule...'
                 : isCreate
                   ? 'Publishing Ride...'
                   : 'Updating Ride...'
               : showRecurring
-                ? 'Create Recurring Schedule'
+                ? isCreate
+                  ? 'Create Recurring Schedule'
+                  : 'Save Schedule Changes'
                 : isCreate
                   ? '🚀 Publish Ride'
                   : 'Save Changes'}

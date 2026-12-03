@@ -2,15 +2,27 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 
+import {
+  getRecurringRideDetails,
+  updateRecurringRide,
+} from '../../recurring-rides/api/recurring-ride.api';
+import type { RecurringRide } from '../../recurring-rides/types/recurring-ride.types';
 import { getRideDetails, updateRide } from '../api/ride.api';
 import type { Ride } from '../types/ride.types';
 import RideForm, { type RideFormSubmitValues } from '../components/RideForm';
 
 export default function EditRidePage() {
   const navigate = useNavigate();
-  const { rideId } = useParams<{ rideId: string }>();
+  const { rideId, scheduleId } = useParams<{
+    rideId?: string;
+    scheduleId?: string;
+  }>();
+
+  const isRecurringEdit = Boolean(scheduleId);
+  const backPath = isRecurringEdit ? '/recurring-rides' : '/my-rides';
 
   const [ride, setRide] = useState<Ride | null>(null);
+  const [schedule, setSchedule] = useState<RecurringRide | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -18,9 +30,9 @@ export default function EditRidePage() {
   useEffect(() => {
     let isMounted = true;
 
-    const fetchRide = async () => {
-      if (!rideId) {
-        setError('Invalid ride ID.');
+    const loadTarget = async () => {
+      if (!rideId && !scheduleId) {
+        setError('Invalid ID.');
         setIsLoading(false);
         return;
       }
@@ -29,8 +41,20 @@ export default function EditRidePage() {
         setIsLoading(true);
         setError('');
 
-        const data = await getRideDetails(rideId);
+        if (scheduleId) {
+          const details = await getRecurringRideDetails(scheduleId);
+          if (!isMounted) return;
 
+          if (details.schedule.status === 'cancelled') {
+            setError('Cancelled recurring schedules cannot be edited.');
+            return;
+          }
+
+          setSchedule(details.schedule);
+          return;
+        }
+
+        const data = await getRideDetails(rideId!);
         if (!isMounted) return;
 
         if (data.status !== 'scheduled') {
@@ -42,27 +66,45 @@ export default function EditRidePage() {
       } catch (err) {
         if (!isMounted) return;
         setError(
-          err instanceof Error ? err.message : 'Unable to load ride details.',
+          err instanceof Error ? err.message : 'Unable to load details.',
         );
       } finally {
         if (isMounted) setIsLoading(false);
       }
     };
 
-    void fetchRide();
+    void loadTarget();
 
     return () => {
       isMounted = false;
     };
-  }, [rideId]);
+  }, [rideId, scheduleId]);
 
-  const handleUpdateRide = async (values: RideFormSubmitValues) => {
-    if (!rideId) return;
-
+  const handleUpdate = async (values: RideFormSubmitValues) => {
     setError('');
 
     try {
       setIsSubmitting(true);
+
+      if (scheduleId && values.recurringSchedule) {
+        await updateRecurringRide(scheduleId, {
+          origin: values.origin,
+          destination: values.destination,
+          stops: values.stops,
+          daysOfWeek: values.recurringSchedule.daysOfWeek,
+          departureTime: values.recurringSchedule.departureTime,
+          endDate: values.recurringSchedule.endDate || null,
+          pricePerSeat: values.pricePerSeat,
+          preferences: values.preferences,
+          pickupInstructions: values.pickupInstructions ?? '',
+        });
+
+        navigate(`/recurring-rides/${scheduleId}`);
+        return;
+      }
+
+      if (!rideId) return;
+
       await updateRide(rideId, {
         origin: values.origin,
         destination: values.destination,
@@ -83,7 +125,7 @@ export default function EditRidePage() {
       setError(
         err instanceof Error
           ? err.message
-          : 'Unable to update ride. Please try again.',
+          : 'Unable to save changes. Please try again.',
       );
     } finally {
       setIsSubmitting(false);
@@ -94,22 +136,25 @@ export default function EditRidePage() {
     return (
       <div className="flex min-h-[400px] items-center justify-center text-gray-300">
         <Loader2 className="mr-2 animate-spin" size={20} />
-        Loading ride details...
+        Loading {isRecurringEdit ? 'schedule' : 'ride'} details...
       </div>
     );
   }
 
-  if (!ride) {
+  if (isRecurringEdit ? !schedule : !ride) {
     return (
       <div className="mx-auto max-w-3xl rounded-2xl border border-red-500/20 bg-[#111722] p-8 text-center">
-        <p className="text-sm text-red-400">{error || 'Ride not found.'}</p>
+        <p className="text-sm text-red-400">
+          {error ||
+            (isRecurringEdit ? 'Schedule not found.' : 'Ride not found.')}
+        </p>
 
         <button
           type="button"
-          onClick={() => navigate('/my-rides')}
+          onClick={() => navigate(backPath)}
           className="mt-5 cursor-pointer rounded-xl bg-[#8b78ff] px-5 py-2.5 text-xs font-semibold text-white"
         >
-          Back to My Rides
+          Back to {isRecurringEdit ? 'Recurring Rides' : 'My Rides'}
         </button>
       </div>
     );
@@ -119,36 +164,41 @@ export default function EditRidePage() {
     <div className="mx-auto max-w-7xl space-y-6 pb-20 font-sans text-gray-100">
       <button
         type="button"
-        onClick={() => navigate('/my-rides')}
+        onClick={() => navigate(backPath)}
         className="inline-flex cursor-pointer items-center gap-2 text-xs text-[#929bad] transition hover:text-white"
       >
         <ArrowLeft size={16} />
-        Back to My Rides
+        Back to {isRecurringEdit ? 'Recurring Rides' : 'My Rides'}
       </button>
 
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-          Edit Your Ride
+          {isRecurringEdit ? 'Edit Recurring Schedule' : 'Edit Your Ride'}
         </h1>
         <p className="mt-1 text-xs text-[#929bad]">
-          Update your route, schedule, price, and passenger preferences.
+          {isRecurringEdit
+            ? 'Update your weekly route, operating days, fare, and preferences. Price and preference changes sync to upcoming rides.'
+            : 'Update your route, schedule, price, and passenger preferences.'}
         </p>
       </div>
 
       <div className="rounded-xl border border-[#8b78ff]/30 bg-[#8b78ff]/10 p-4">
         <p className="text-xs text-[#c7cddd]">
-          You are editing a scheduled ride. Your vehicle and passenger seat
-          capacity cannot be changed.
+          {isRecurringEdit
+            ? 'You are editing an active recurring schedule. Vehicle and seat capacity cannot be changed.'
+            : 'You are editing a scheduled ride. Your vehicle and passenger seat capacity cannot be changed.'}
         </p>
       </div>
 
       <RideForm
         mode="edit"
-        initialRide={ride}
+        isRecurring={isRecurringEdit}
+        initialRide={ride ?? undefined}
+        initialRecurringRide={schedule ?? undefined}
         isSubmitting={isSubmitting}
         submitError={error}
-        onSubmit={handleUpdateRide}
-        onCancel={() => navigate('/my-rides')}
+        onSubmit={handleUpdate}
+        onCancel={() => navigate(backPath)}
       />
     </div>
   );

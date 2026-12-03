@@ -133,3 +133,30 @@ export async function cancelRecurringSubscription(
   );
   return response.data;
 }
+
+export async function updateRecurringRide(
+  id: string,
+  payload: Partial<
+    Pick<
+      CreateRecurringRidePayload,
+      | 'origin'
+      | 'destination'
+      | 'stops'
+      | 'daysOfWeek'
+      | 'departureTime'
+      | 'endDate'
+      | 'pricePerSeat'
+      | 'preferences'
+      | 'pickupInstructions'
+    >
+  >,
+): Promise<RecurringRide> {
+  const response = await apiRequest<ApiResponse<RecurringRide>>(
+    API_ENDPOINTS.RECURRING_RIDES.BY_ID(id),
+    {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    },
+  );
+  return response.data;
+}
