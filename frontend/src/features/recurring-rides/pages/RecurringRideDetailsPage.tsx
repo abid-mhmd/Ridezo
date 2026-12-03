@@ -14,6 +14,8 @@ import {
 
 import LoadingState from '../../../components/LoadingState';
 import UserAvatar from '../../../components/UserAvatar';
+import { getDriverBookingRequests } from '../../bookings/api/booking.api';
+import type { Booking } from '../../bookings/types/booking-types';
 import {
   cancelRecurringSubscription,
   getRecurringRideDetails,
@@ -38,6 +40,7 @@ export default function RecurringRideDetailsPage() {
   const navigate = useNavigate();
 
   const [details, setDetails] = useState<RecurringRideDetails | null>(null);
+  const [rideRequests, setRideRequests] = useState<Booking[]>([]);
   const [subFilter, setSubFilter] = useState<SubFilter>('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -49,9 +52,15 @@ export default function RecurringRideDetailsPage() {
 
     async function fetchInitialDetails() {
       try {
-        const res = await getRecurringRideDetails(id!);
+        const [res, reqRes] = await Promise.all([
+          getRecurringRideDetails(id!),
+          getDriverBookingRequests(1, 50).catch(() => ({ bookings: [] })),
+        ]);
         if (active) {
           setDetails(res);
+          setRideRequests(
+            Array.isArray(reqRes.bookings) ? reqRes.bookings : [],
+          );
           setError('');
         }
       } catch (err) {
@@ -76,8 +85,12 @@ export default function RecurringRideDetailsPage() {
   async function refreshDetails() {
     if (!id) return;
     try {
-      const res = await getRecurringRideDetails(id);
+      const [res, reqRes] = await Promise.all([
+        getRecurringRideDetails(id),
+        getDriverBookingRequests(1, 50).catch(() => ({ bookings: [] })),
+      ]);
       setDetails(res);
+      setRideRequests(Array.isArray(reqRes.bookings) ? reqRes.bookings : []);
     } catch (err) {
       setError(
         err instanceof Error
@@ -471,6 +484,13 @@ export default function RecurringRideDetailsPage() {
                 0,
                 ride.totalSeats - ride.availableSeats,
               );
+              const pendingForRide = rideRequests.filter(
+                (b) => b.rideId === ride.id && b.status === 'pending',
+              ).length;
+              const acceptedForRide = rideRequests.filter(
+                (b) => b.rideId === ride.id && b.status === 'accepted',
+              ).length;
+
               return (
                 <div
                   key={ride.id}
@@ -497,14 +517,40 @@ export default function RecurringRideDetailsPage() {
                     </p>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/rides/${ride.id}/host`)}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#30394b] bg-[#161b27] px-3 py-1.5 font-medium text-[#d4d9e8] hover:text-white"
-                  >
-                    <Eye size={13} />
-                    View Ride
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {pendingForRide > 0 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          navigate(`/rides/${ride.id}/requests?tab=pending`)
+                        }
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#8b78ff] to-[#ec4899] px-3 py-1.5 font-semibold text-white transition hover:opacity-90"
+                      >
+                        Requests ({pendingForRide})
+                      </button>
+                    )}
+
+                    {acceptedForRide > 0 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          navigate(`/rides/${ride.id}/requests?tab=accepted`)
+                        }
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#36e0c0]/30 bg-[#36e0c0]/10 px-3 py-1.5 font-semibold text-[#36e0c0] transition hover:bg-[#36e0c0]/20"
+                      >
+                        Bookings ({acceptedForRide})
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/rides/${ride.id}/host`)}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#30394b] bg-[#161b27] px-3 py-1.5 font-medium text-[#d4d9e8] hover:text-white"
+                    >
+                      <Eye size={13} />
+                      View Ride
+                    </button>
+                  </div>
                 </div>
               );
             })}

@@ -260,7 +260,7 @@ export default function MyRidesPage() {
         </div>
 
         <div className="flex flex-wrap gap-2.5">
-          {rides.length > 0 && (
+          {(rides.length > 0 || receivedRequests.length > 0) && (
             <button
               type="button"
               onClick={() => navigate('/my-rides/requests')}
