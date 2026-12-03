@@ -34,6 +34,14 @@ export const API_MESSAGES = {
       'Vehicle document reviewed successfully.',
     VEHICLE_STATUS_UPDATED_SUCCESS:
       'Vehicle verification status updated successfully.',
+    RECURRING_RIDES_RETRIEVED_SUCCESS:
+      'Recurring ride schedules retrieved successfully.',
+    RECURRING_RIDE_RETRIEVED_SUCCESS:
+      'Recurring ride schedule details retrieved successfully.',
+    RECURRING_RIDE_STATUS_UPDATED_SUCCESS:
+      'Recurring ride schedule status updated successfully.',
+    RECURRING_GENERATION_TRIGGERED_SUCCESS:
+      'Recurring ride generation cycle completed.',
   },
 
   USERS: {

@@ -1,8 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
-
 import { RideStatus } from '../../../domain/enums/ride.enums';
-
 import {
   SmokingPreference,
   PetPreference,
@@ -109,6 +107,20 @@ export class Ride {
   vehicleId: Types.ObjectId;
 
   @Prop({
+    type: Types.ObjectId,
+    ref: 'RecurringRide',
+    required: false,
+  })
+  recurringRideId?: Types.ObjectId;
+
+  @Prop({
+    type: String,
+    required: false,
+    trim: true,
+  })
+  occurrenceDate?: string;
+
+  @Prop({
     type: RideLocationSchema,
     required: true,
   })
@@ -190,3 +202,7 @@ RideSchema.index({ driverId: 1, departureTime: -1 });
 RideSchema.index({ status: 1, departureTime: 1 });
 RideSchema.index({ 'origin.coordinates': '2dsphere' });
 RideSchema.index({ 'destination.coordinates': '2dsphere' });
+RideSchema.index(
+  { recurringRideId: 1, occurrenceDate: 1 },
+  { unique: true, sparse: true },
+);

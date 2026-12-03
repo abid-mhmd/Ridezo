@@ -39,6 +39,29 @@ export class GetBookingByIdUseCase implements IGetBookingByIdUseCase {
     private readonly vehiclePhotoStorage: IVehiclePhotoStorage,
   ) {}
 
+  private extractObjectKey(value: string): string {
+    if (!value.startsWith('http://') && !value.startsWith('https://')) {
+      return value;
+    }
+
+    try {
+      const parsed = new URL(value);
+      return decodeURIComponent(parsed.pathname.replace(/^\/+/, ''));
+    } catch {
+      return value;
+    }
+  }
+
+  private async resolvePhotoUrl(
+    value: string | undefined,
+    storage: { getUrl(objectKey: string): Promise<string> },
+  ): Promise<string> {
+    if (!value) return '';
+    const objectKey = this.extractObjectKey(value);
+    if (!objectKey) return '';
+    return storage.getUrl(objectKey);
+  }
+
   async execute(bookingId: string, userId: string): Promise<BookingEntity> {
     const booking = await this.bookingRepository.findById(bookingId);
 
@@ -56,17 +79,15 @@ export class GetBookingByIdUseCase implements IGetBookingByIdUseCase {
     ]);
 
     const [driverPhoto, vehiclePhoto, passengerPhoto] = await Promise.all([
-      booking.driverSnapshot?.profilePhoto &&
-      !booking.driverSnapshot.profilePhoto.startsWith('http')
-        ? this.profilePhotoStorage.getUrl(booking.driverSnapshot.profilePhoto)
-        : Promise.resolve(booking.driverSnapshot?.profilePhoto ?? ''),
-      booking.vehicleSnapshot?.vehiclePhoto &&
-      !booking.vehicleSnapshot.vehiclePhoto.startsWith('http')
-        ? this.vehiclePhotoStorage.getUrl(booking.vehicleSnapshot.vehiclePhoto)
-        : Promise.resolve(booking.vehicleSnapshot?.vehiclePhoto ?? ''),
-      passenger?.profilePhoto && !passenger.profilePhoto.startsWith('http')
-        ? this.profilePhotoStorage.getUrl(passenger.profilePhoto)
-        : Promise.resolve(passenger?.profilePhoto ?? ''),
+      this.resolvePhotoUrl(
+        driver?.profilePhoto || booking.driverSnapshot?.profilePhoto,
+        this.profilePhotoStorage,
+      ),
+      this.resolvePhotoUrl(
+        booking.vehicleSnapshot?.vehiclePhoto,
+        this.vehiclePhotoStorage,
+      ),
+      this.resolvePhotoUrl(passenger?.profilePhoto, this.profilePhotoStorage),
     ]);
 
     return {

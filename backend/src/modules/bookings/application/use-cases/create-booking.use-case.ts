@@ -88,6 +88,29 @@ export class CreateBookingUseCase implements ICreateBookingUseCase {
     private readonly vehiclePhotoStorage: IVehiclePhotoStorage,
   ) {}
 
+  private extractObjectKey(value: string): string {
+    if (!value.startsWith('http://') && !value.startsWith('https://')) {
+      return value;
+    }
+
+    try {
+      const parsed = new URL(value);
+      return decodeURIComponent(parsed.pathname.replace(/^\/+/, ''));
+    } catch {
+      return value;
+    }
+  }
+
+  private async resolvePhotoUrl(
+    value: string | undefined,
+    storage: { getUrl(objectKey: string): Promise<string> },
+  ): Promise<string> {
+    if (!value) return '';
+    const objectKey = this.extractObjectKey(value);
+    if (!objectKey) return '';
+    return storage.getUrl(objectKey);
+  }
+
   async execute(
     passengerId: string,
     dto: CreateBookingDto,
@@ -134,6 +157,13 @@ export class CreateBookingUseCase implements ICreateBookingUseCase {
       throw new RideDetailsUnavailableError();
     }
 
+    const driverKey = ride.driver.profilePhoto
+      ? this.extractObjectKey(ride.driver.profilePhoto)
+      : '';
+    const vehicleKey = ride.vehicle.vehiclePhoto
+      ? this.extractObjectKey(ride.vehicle.vehiclePhoto)
+      : '';
+
     const bookingData: CreateBookingData = {
       rideId: ride.id,
       passengerId,
@@ -152,7 +182,7 @@ export class CreateBookingUseCase implements ICreateBookingUseCase {
       driverSnapshot: {
         firstName: ride.driver.firstName,
         lastName: ride.driver.lastName,
-        profilePhoto: ride.driver.profilePhoto,
+        profilePhoto: driverKey,
       },
 
       vehicleSnapshot: {
@@ -161,7 +191,7 @@ export class CreateBookingUseCase implements ICreateBookingUseCase {
         year: ride.vehicle.year,
         color: ride.vehicle.color,
         registrationNumber: ride.vehicle.registrationNumber,
-        vehiclePhoto: ride.vehicle.vehiclePhoto ?? '',
+        vehiclePhoto: vehicleKey,
       },
       rideSnapshot: {
         origin: ride.origin,
@@ -190,14 +220,14 @@ export class CreateBookingUseCase implements ICreateBookingUseCase {
     }
 
     const [driverPhoto, vehiclePhoto] = await Promise.all([
-      booking.driverSnapshot?.profilePhoto &&
-      !booking.driverSnapshot.profilePhoto.startsWith('http')
-        ? this.profilePhotoStorage.getUrl(booking.driverSnapshot.profilePhoto)
-        : Promise.resolve(booking.driverSnapshot?.profilePhoto ?? ''),
-      booking.vehicleSnapshot?.vehiclePhoto &&
-      !booking.vehicleSnapshot.vehiclePhoto.startsWith('http')
-        ? this.vehiclePhotoStorage.getUrl(booking.vehicleSnapshot.vehiclePhoto)
-        : Promise.resolve(booking.vehicleSnapshot?.vehiclePhoto ?? ''),
+      this.resolvePhotoUrl(
+        booking.driverSnapshot?.profilePhoto,
+        this.profilePhotoStorage,
+      ),
+      this.resolvePhotoUrl(
+        booking.vehicleSnapshot?.vehiclePhoto,
+        this.vehiclePhotoStorage,
+      ),
     ]);
 
     return {

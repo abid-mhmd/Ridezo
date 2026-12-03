@@ -44,5 +44,25 @@ export const API_ENDPOINTS = {
       `/admin/vehicles/${vehicleId}/documents/${documentId}/review`,
     UPDATE_VEHICLE_STATUS: (vehicleId: string) =>
       `/admin/vehicles/${vehicleId}/status`,
+
+    RECURRING_RIDES: '/admin/recurring-rides',
+    RECURRING_RIDE_BY_ID: (id: string) =>
+      `/admin/recurring-rides/${encodeURIComponent(id)}`,
+    UPDATE_RECURRING_RIDE_STATUS: (id: string) =>
+      `/admin/recurring-rides/${encodeURIComponent(id)}/status`,
+    RUN_RECURRING_GENERATION: '/admin/recurring-rides/run-generation',
+  },
+
+  RECURRING_RIDES: {
+    ROOT: '/recurring-rides',
+    MY_TEMPLATES: '/recurring-rides/my-templates',
+    MY_SUBSCRIPTIONS: '/recurring-rides/my-subscriptions',
+    BY_ID: (id: string) => `/recurring-rides/${id}`,
+    STATUS: (id: string) => `/recurring-rides/${id}/status`,
+    SUBSCRIPTIONS: (id: string) => `/recurring-rides/${id}/subscriptions`,
+    RESPOND_SUBSCRIPTION: (subId: string) =>
+      `/recurring-rides/subscriptions/${subId}/respond`,
+    CANCEL_SUBSCRIPTION: (subId: string) =>
+      `/recurring-rides/subscriptions/${subId}/cancel`,
   },
 } as const;

@@ -48,6 +48,9 @@ import AdminRidesPage from './features/admin/rides/pages/AdminRidesPage';
 import AdminBookingsPage from './features/admin/bookings/pages/AdminBookingPage';
 import AdminVehiclesPage from './features/admin/vehicles/pages/AdminVehiclesPage';
 import DriverRideDetailsPage from './features/rides/pages/DriverRideDetailsPage';
+import RecurringRidesPage from './features/recurring-rides/pages/RecurringRidesPage';
+import RecurringRideDetailsPage from './features/recurring-rides/pages/RecurringRideDetailsPage';
+import AdminRecurringRidesPage from './features/admin/recurring-rides/pages/AdminRecurringRidesPage';
 
 function GoogleCallbackHandler({
   onLoginSuccess,
@@ -318,6 +321,12 @@ function App() {
             path="rides"
             element={<AdminRidesPage accessToken={adminAccessToken!} />}
           />
+          <Route
+            path="recurring-rides"
+            element={
+              <AdminRecurringRidesPage accessToken={adminAccessToken!} />
+            }
+          />
         </Route>
 
         {/* Regular user protected routes: Navbar + Sidebar + Footer */}
@@ -376,6 +385,15 @@ function App() {
             element={<DriverRideDetailsPage />}
           />
           <Route path="/my-rides" element={<MyRidesPage />} />
+          <Route path="/recurring-rides" element={<RecurringRidesPage />} />
+          <Route
+            path="/recurring-rides/:id"
+            element={<RecurringRideDetailsPage />}
+          />
+          <Route
+            path="/recurring-rides/:scheduleId/edit"
+            element={<EditRidePage />}
+          />
           <Route path="/rides/:rideId/edit" element={<EditRidePage />} />
           <Route path="/bookings/:bookingId" element={<BookingDetailsPage />} />
           <Route

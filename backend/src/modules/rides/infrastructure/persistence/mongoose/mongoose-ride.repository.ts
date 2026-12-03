@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Types, type Model } from 'mongoose';
 import type {
+  AdminListRidesQuery,
   CreateRideData,
   IRideRepository,
   ListRidesQuery,
@@ -11,7 +12,6 @@ import type {
 import type { RideEntity } from '../../../domain/entities/ride.entity';
 import { Ride, type RideDocument } from './ride.schema';
 import { BaseMongooseRepository } from '../../../../../infrastructure/persistence/mongoose/base-mongoose.repository';
-import type { AdminListRidesQuery } from '../../../domain/repositories/ride.repository';
 import { RideStatus } from '../../../domain/enums/ride.enums';
 import { User } from '../../../../users/infrastructure/persistence/mongoose/user.schema';
 import { Vehicle } from '../../../../vehicles/infrastructure/persistence/mongoose/vehicle.schema';
@@ -34,10 +34,15 @@ export class MongooseRideRepository
   }
 
   async create(data: CreateRideData): Promise<RideEntity> {
+    const { driverId, vehicleId, recurringRideId, ...rest } = data;
+
     const ride = await this.createDocument({
-      ...data,
-      driverId: new Types.ObjectId(data.driverId),
-      vehicleId: new Types.ObjectId(data.vehicleId),
+      ...rest,
+      driverId: new Types.ObjectId(driverId),
+      vehicleId: new Types.ObjectId(vehicleId),
+      ...(recurringRideId && {
+        recurringRideId: new Types.ObjectId(recurringRideId),
+      }),
       ...(data.estimatedArrivalTime !== undefined && {
         estimatedArrivalTime: data.estimatedArrivalTime
           ? new Date(data.estimatedArrivalTime)
@@ -59,13 +64,13 @@ export class MongooseRideRepository
         path: 'driverId',
         model: User.name,
         select:
-          'firstName lastName profilePhoto phone  rating reviewCount completedRideCount identityVerification languages',
+          'firstName lastName profilePhoto phone rating reviewCount completedRideCount identityVerification languages',
       })
       .populate({
         path: 'vehicleId',
         model: Vehicle.name,
         select:
-          'brand model year color vehiclePhoto registrationNumber  verificationStatus',
+          'brand model year color vehiclePhoto registrationNumber verificationStatus',
       })
       .exec();
 
@@ -268,7 +273,9 @@ export class MongooseRideRepository
     total: number;
   }> {
     const now = new Date();
-    const dateStr = new Date(query.departureDate).toISOString().slice(0, 10);
+    const dateStr = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata',
+    }).format(new Date(query.departureDate));
 
     // Full day in IST (00:00:00 to 23:59:59.999 IST)
     const startOfDayIST = new Date(`${dateStr}T00:00:00.000+05:30`);
@@ -419,7 +426,7 @@ export class MongooseRideRepository
             },
           },
         ],
-        { new: true, updatePipeline: true }, // <-- ADD updatePipeline: true
+        { new: true, updatePipeline: true },
       )
       .exec();
 
@@ -452,30 +459,97 @@ export class MongooseRideRepository
       .exec();
   }
 
-  private toEntity(ride: RideDocument): RideEntity {
-    const driver = ride.populated('driverId')
-      ? (ride.driverId as any)
-      : undefined;
+  async findUpcomingByRecurringRideId(
+    recurringRideId: string,
+    fromDate: Date = new Date(),
+  ): Promise<RideEntity[]> {
+    if (!Types.ObjectId.isValid(recurringRideId)) {
+      return [];
+    }
 
-    const vehicle = ride.populated('vehicleId')
-      ? (ride.vehicleId as any)
-      : undefined;
+    const rides = await this.model
+      .find({
+        recurringRideId: new Types.ObjectId(recurringRideId),
+        status: { $in: [RideStatus.SCHEDULED, RideStatus.FULL] },
+        departureTime: { $gte: fromDate },
+      })
+      .sort({ departureTime: 1 })
+      .exec();
+
+    return rides.map((ride) => this.toEntity(ride));
+  }
+
+  async cancelFutureByRecurringRideId(
+    recurringRideId: string,
+    fromDate: Date = new Date(),
+  ): Promise<number> {
+    if (!Types.ObjectId.isValid(recurringRideId)) {
+      return 0;
+    }
+
+    const result = await this.model
+      .updateMany(
+        {
+          recurringRideId: new Types.ObjectId(recurringRideId),
+          status: { $in: [RideStatus.SCHEDULED, RideStatus.FULL] },
+          departureTime: { $gte: fromDate },
+        },
+        { $set: { status: RideStatus.CANCELLED } },
+      )
+      .exec();
+
+    return result.modifiedCount;
+  }
+
+  async updateFutureByRecurringRideId(
+    recurringRideId: string,
+    data: Pick<
+      UpdateRideData,
+      'pricePerSeat' | 'preferences' | 'pickupInstructions'
+    >,
+    fromDate: Date = new Date(),
+  ): Promise<number> {
+    if (!Types.ObjectId.isValid(recurringRideId)) {
+      return 0;
+    }
+
+    const result = await this.model
+      .updateMany(
+        {
+          recurringRideId: new Types.ObjectId(recurringRideId),
+          status: RideStatus.SCHEDULED,
+          departureTime: { $gte: fromDate },
+        },
+        { $set: data },
+      )
+      .exec();
+
+    return result.modifiedCount;
+  }
+
+  private toEntity(ride: RideDocument): RideEntity {
+    const populatedDriver = ride.populated('driverId');
+    const populatedVehicle = ride.populated('vehicleId');
+
+    const driver =
+      populatedDriver && ride.driverId ? (ride.driverId as any) : undefined;
+    const vehicle =
+      populatedVehicle && ride.vehicleId ? (ride.vehicleId as any) : undefined;
 
     return {
       id: ride._id.toString(),
       driverId: driver
         ? driver._id.toString()
-        : (ride.driverId?.toString() ?? ''),
+        : (populatedDriver?.toString() ?? ride.driverId?.toString() ?? ''),
       vehicleId: vehicle
         ? vehicle._id.toString()
-        : (ride.vehicleId?.toString() ?? ''),
+        : (populatedVehicle?.toString() ?? ride.vehicleId?.toString() ?? ''),
 
       ...(driver && {
         driver: {
           id: driver._id.toString(),
           firstName: driver.firstName,
           lastName: driver.lastName,
-          phone: driver.phone,
           profilePhoto: driver.profilePhoto,
           rating: driver.rating,
           reviewCount: driver.reviewCount,
@@ -496,6 +570,13 @@ export class MongooseRideRepository
           vehiclePhoto: vehicle.vehiclePhoto,
           verificationStatus: vehicle.verificationStatus,
         },
+      }),
+
+      ...(ride.recurringRideId && {
+        recurringRideId: ride.recurringRideId.toString(),
+      }),
+      ...(ride.occurrenceDate && {
+        occurrenceDate: ride.occurrenceDate,
       }),
 
       origin: ride.origin,

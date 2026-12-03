@@ -5,6 +5,7 @@ import {
   MapPin,
   Plus,
   RefreshCw,
+  Repeat,
   Search,
   X,
   XCircle,
@@ -120,7 +121,10 @@ export default function MyRidesPage() {
         const requestPayload =
           requestResult.status === 'fulfilled' ? requestResult.value : null;
 
-        const nextRides = extractArray<Ride>(ridePayload, ['rides', 'data']);
+        const nextRides = extractArray<Ride>(ridePayload, [
+          'rides',
+          'data',
+        ]).filter((ride) => !ride.recurringRideId);
         const nextBookings = extractArray<Booking>(bookingPayload, [
           'bookings',
           'data',
@@ -234,6 +238,11 @@ export default function MyRidesPage() {
     return grouped;
   }, [receivedRequests]);
 
+  const totalPendingRideRequests = useMemo(
+    () => receivedRequests.filter((b) => b.status === 'pending').length,
+    [receivedRequests],
+  );
+
   const hasVisibleActivities = rides.length > 0 || myBookings.length > 0;
 
   return (
@@ -251,15 +260,29 @@ export default function MyRidesPage() {
         </div>
 
         <div className="flex flex-wrap gap-2.5">
-          {rides.length > 0 && (
+          {(rides.length > 0 || receivedRequests.length > 0) && (
             <button
               type="button"
               onClick={() => navigate('/my-rides/requests')}
-              className="cursor-pointer rounded-xl border border-[#36e0c0]/30 bg-[#36e0c0]/10 px-4 py-2.5 text-xs font-semibold text-[#36e0c0] transition hover:bg-[#36e0c0]/20"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#36e0c0]/30 bg-[#36e0c0]/10 px-4 py-2.5 text-xs font-semibold text-[#36e0c0] transition hover:bg-[#36e0c0]/20"
             >
               Ride Requests
+              {totalPendingRideRequests > 0 && (
+                <span className="rounded-full bg-amber-500/25 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">
+                  {totalPendingRideRequests}
+                </span>
+              )}
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={() => navigate('/recurring-rides')}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#8b78ff]/35 bg-[#8b78ff]/10 px-4 py-2.5 text-xs font-semibold text-[#c4b8ff] transition hover:bg-[#8b78ff]/20"
+          >
+            <Repeat size={14} />
+            Recurring Schedules
+          </button>
 
           <button
             type="button"

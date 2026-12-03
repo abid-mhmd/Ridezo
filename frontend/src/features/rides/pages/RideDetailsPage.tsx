@@ -17,11 +17,20 @@ import {
 import { getRideDetails } from '../api/ride.api';
 import { createBooking } from '../../bookings/api/booking.api';
 import { getMyProfile } from '../../user/api/profile.api';
+import {
+  cancelRecurringSubscription,
+  getMyRecurringSubscriptions,
+  getRecurringRideDetails,
+  requestRecurringSubscription,
+} from '../../recurring-rides/api/recurring-ride.api';
+import type {
+  RecurringRide,
+  RecurringSubscription,
+} from '../../recurring-rides/types/recurring-ride.types';
 import CoPassengerSummaryCard from '../components/CoPassengerSummaryCard';
 import BookingSidebar, {
   type PassengerDraft,
 } from '../components/BookingSidebar';
-
 import type { Ride } from '../types/ride.types';
 import type {
   BookingPassengerDetail,
@@ -77,6 +86,11 @@ export default function RideDetailsPage() {
 
   const [ride, setRide] = useState<Ride | null>(null);
   const [selfDefaults, setSelfDefaults] = useState<PassengerDraft>(EMPTY_DRAFT);
+  const [recurringSchedule, setRecurringSchedule] =
+    useState<RecurringRide | null>(null);
+  const [existingSubscription, setExistingSubscription] =
+    useState<RecurringSubscription | null>(null);
+
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [isBooking, setIsBooking] = useState(false);
@@ -95,6 +109,8 @@ export default function RideDetailsPage() {
       try {
         setIsLoading(true);
         setError('');
+        setRecurringSchedule(null);
+        setExistingSubscription(null);
 
         const [rideData, profile] = await Promise.all([
           getRideDetails(rideId),
@@ -118,6 +134,24 @@ export default function RideDetailsPage() {
           gender,
           age: getAgeFromDob(profile?.dateOfBirth),
         });
+
+        if (rideData.recurringRideId && profile?.id !== rideData.driverId) {
+          const [details, mySubs] = await Promise.all([
+            getRecurringRideDetails(rideData.recurringRideId).catch(() => null),
+            getMyRecurringSubscriptions().catch(() => []),
+          ]);
+
+          if (isMounted && details?.schedule.status === 'active') {
+            setRecurringSchedule(details.schedule);
+            setExistingSubscription(
+              mySubs.find(
+                (s) =>
+                  s.recurringRideId === rideData.recurringRideId &&
+                  (s.status === 'pending' || s.status === 'approved'),
+              ) ?? null,
+            );
+          }
+        }
       } catch (err) {
         if (isMounted) {
           setError(
@@ -155,6 +189,52 @@ export default function RideDetailsPage() {
         err instanceof Error
           ? err.message
           : 'Unable to submit booking request.',
+      );
+    } finally {
+      setIsBooking(false);
+    }
+  };
+
+  const handleRecurringBooking = async (
+    seatsRequested: number,
+    daysOfWeek: number[],
+    message?: string,
+  ) => {
+    if (!ride?.recurringRideId || isBooking) return;
+
+    try {
+      setIsBooking(true);
+      setBookingError('');
+      const created = await requestRecurringSubscription(ride.recurringRideId, {
+        seatsRequested,
+        daysOfWeek,
+        ...(message && { message }),
+      });
+      setExistingSubscription(created);
+    } catch (err) {
+      setBookingError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to submit recurring commute request.',
+      );
+    } finally {
+      setIsBooking(false);
+    }
+  };
+
+  const handleCancelRecurring = async (subscriptionId: string) => {
+    if (isBooking) return;
+
+    try {
+      setIsBooking(true);
+      setBookingError('');
+      await cancelRecurringSubscription(subscriptionId);
+      setExistingSubscription(null);
+    } catch (err) {
+      setBookingError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to cancel recurring request.',
       );
     } finally {
       setIsBooking(false);
@@ -565,7 +645,13 @@ export default function RideDetailsPage() {
           selfDefaults={selfDefaults}
           isBooking={isBooking}
           bookingError={bookingError}
+          recurringSchedule={recurringSchedule}
+          existingSubscription={existingSubscription}
           onBook={(seats, passengers) => void handleBooking(seats, passengers)}
+          onBookRecurring={(seats, days, msg) =>
+            void handleRecurringBooking(seats, days, msg)
+          }
+          onCancelRecurring={(subId) => void handleCancelRecurring(subId)}
         />
       </div>
     </main>

@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import {
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom';
 import {
   ArrowLeft,
   Ban,
@@ -21,6 +26,8 @@ import {
 import LoadingState from '../../../components/LoadingState';
 import { cancelBooking, getBookingById } from '../api/booking.api';
 import type { Booking, BookingStatus } from '../types/booking-types';
+
+type BookingWithOptionalId = Booking & { _id?: string };
 
 const STATUS_STYLES: Record<
   BookingStatus,
@@ -83,19 +90,48 @@ function formatDriverName(firstName?: string, lastName?: string): string {
   return parts.length > 0 ? parts.join(' ') : 'Ridezo Driver';
 }
 
+function getCleanId(value?: string): string {
+  if (!value) return '';
+  const trimmed = value.trim();
+  if (!trimmed || trimmed === 'undefined' || trimmed === 'null') return '';
+  return trimmed;
+}
+
 export default function BookingDetailsPage() {
-  const { bookingId } = useParams<{ bookingId: string }>();
+  const params = useParams<{ bookingId?: string; id?: string }>();
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const navigate = useNavigate();
 
   const isDriverView = searchParams.get('role') === 'driver';
+  const stateBooking = (
+    location.state as { booking?: BookingWithOptionalId } | null
+  )?.booking;
 
-  const [booking, setBooking] = useState<Booking | null>(null);
-  const [isLoading, setIsLoading] = useState(Boolean(bookingId));
-  const [error, setError] = useState(bookingId ? '' : 'Invalid booking ID.');
+  const bookingId =
+    getCleanId(params.bookingId) ||
+    getCleanId(params.id) ||
+    getCleanId(stateBooking?.id) ||
+    getCleanId(stateBooking?._id);
+
+  const [booking, setBooking] = useState<Booking | null>(
+    stateBooking ? { ...stateBooking, id: bookingId } : null,
+  );
+  const [fetchedForId, setFetchedForId] = useState<string>(
+    stateBooking && bookingId ? bookingId : '',
+  );
+  const [fetchError, setFetchError] = useState('');
   const [actionError, setActionError] = useState('');
   const [paymentNotice, setPaymentNotice] = useState('');
   const [isCancelling, setIsCancelling] = useState(false);
+
+  const isLoading =
+    Boolean(bookingId) && !stateBooking && fetchedForId !== bookingId;
+  const error = !bookingId
+    ? 'Invalid booking ID.'
+    : fetchedForId === bookingId
+      ? fetchError
+      : '';
 
   useEffect(() => {
     if (!bookingId) return;
@@ -104,18 +140,22 @@ export default function BookingDetailsPage() {
 
     async function fetchBooking() {
       try {
-        setIsLoading(true);
-        setError('');
-        const data = await getBookingById(bookingId!);
-        if (isActive) setBooking(data);
+        setFetchError('');
+        const data = (await getBookingById(bookingId)) as BookingWithOptionalId;
+        if (!isActive) return;
+
+        const resolvedId =
+          getCleanId(data?.id) || getCleanId(data?._id) || bookingId;
+        setBooking({ ...data, id: resolvedId });
+        setFetchedForId(bookingId);
       } catch (err: unknown) {
-        if (isActive) {
-          setError(
+        if (!isActive) return;
+        if (!stateBooking) {
+          setFetchError(
             err instanceof Error ? err.message : 'Unable to load booking.',
           );
         }
-      } finally {
-        if (isActive) setIsLoading(false);
+        setFetchedForId(bookingId);
       }
     }
 
@@ -124,10 +164,19 @@ export default function BookingDetailsPage() {
     return () => {
       isActive = false;
     };
-  }, [bookingId]);
+  }, [bookingId, stateBooking]);
 
   const handleCancel = async () => {
     if (!booking || isDriverView) return;
+
+    const targetId =
+      getCleanId(booking.id) ||
+      getCleanId((booking as BookingWithOptionalId)._id) ||
+      bookingId;
+    if (!targetId) {
+      setActionError('Invalid booking ID.');
+      return;
+    }
 
     const confirmed = window.confirm(
       booking.status === 'pending'
@@ -141,7 +190,7 @@ export default function BookingDetailsPage() {
     setPaymentNotice('');
 
     try {
-      const updated = await cancelBooking(booking.id);
+      const updated = await cancelBooking(targetId);
       setBooking((prev) => (prev ? { ...prev, status: updated.status } : prev));
     } catch (err: unknown) {
       setActionError(
@@ -458,7 +507,6 @@ export default function BookingDetailsPage() {
                 <h3 className="font-semibold">{driverName}</h3>
                 <p className="text-xs text-gray-400">Your Ride Driver</p>
 
-                {/* ADD THIS: Driver Contact Number */}
                 {booking.driverSnapshot?.phone && (
                   <a
                     href={`tel:${booking.driverSnapshot.phone}`}

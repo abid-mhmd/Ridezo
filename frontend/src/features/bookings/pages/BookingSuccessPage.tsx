@@ -18,8 +18,10 @@ import {
 
 import type { Booking, BookingStatus } from '../types/booking-types';
 
+type BookingWithOptionalId = Booking & { _id?: string };
+
 interface BookingSuccessLocationState {
-  booking?: Booking;
+  booking?: BookingWithOptionalId;
 }
 
 interface StatusConfig {
@@ -106,7 +108,11 @@ function BookingSuccessPage() {
   const navigate = useNavigate();
 
   const state = location.state as BookingSuccessLocationState | null;
-  const booking = state?.booking;
+  const rawBooking = state?.booking;
+  const resolvedBookingId = rawBooking?.id || rawBooking?._id || '';
+  const booking: Booking | undefined = rawBooking
+    ? { ...rawBooking, id: resolvedBookingId }
+    : undefined;
 
   if (!booking) {
     return (

@@ -89,4 +89,20 @@ export interface IRideRepository {
   }>;
   reserveSeats(rideId: string, seats: number): Promise<boolean>;
   releaseSeats(rideId: string, seats: number): Promise<void>;
+  findUpcomingByRecurringRideId(
+    recurringRideId: string,
+    fromDate?: Date,
+  ): Promise<RideEntity[]>;
+  cancelFutureByRecurringRideId(
+    recurringRideId: string,
+    fromDate?: Date,
+  ): Promise<number>;
+  updateFutureByRecurringRideId(
+    recurringRideId: string,
+    data: Pick<
+      UpdateRideData,
+      'pricePerSeat' | 'preferences' | 'pickupInstructions'
+    >,
+    fromDate?: Date,
+  ): Promise<number>;
 }
