@@ -17,8 +17,12 @@ import {
   type RealtimeRoomType,
 } from './realtime.constants';
 import type { RoomAuthorizer } from './realtime.port';
-import { resolveHttpAuthRuntimeConfig } from '@aws-sdk/client-s3/dist-types/auth/httpAuthExtensionConfiguration';
-import { AccessTokenPayload } from '../../modules/auth/presentation/guards/jwt-auth.guard';
+
+interface AccessTokenPayload {
+  sub: string;
+  email: string;
+  role: string;
+}
 
 interface AuthenticatedSocket extends Socket {
   data: {
@@ -52,40 +56,48 @@ export class RealtimeGateway
   @WebSocketServer()
   server!: Server;
 
-  private readonly logger = new Logger(RealtimeGateway.name);
-  private readonly onlineUsers = new Map<string, Set<string>>();
-  private readonly roomAuthorizers = new Map<
+  private readonly _logger = new Logger(RealtimeGateway.name);
+
+  private readonly _onlineUsers = new Map<string, Set<string>>();
+
+  private readonly _roomAuthorizers = new Map<
     RealtimeRoomType,
     RoomAuthorizer
   >();
 
-  constructor(private readonly jwtTokenService: JwtTokenService) {}
+  constructor(private readonly _jwtTokenService: JwtTokenService) {}
 
   registerRoomAuthorizer(
     type: RealtimeRoomType,
     authorizer: RoomAuthorizer,
   ): void {
-    this.roomAuthorizers.set(type, authorizer);
+    this._roomAuthorizers.set(type, authorizer);
   }
+
   isUserOnline(userId: string): boolean {
-    const sockets = this.onlineUsers.get(userId);
-    return Boolean(sockets && sockets?.size > 0);
+    const sockets = this._onlineUsers.get(userId);
+    return Boolean(sockets && sockets.size > 0);
   }
+
   async handleConnection(client: AuthenticatedSocket): Promise<void> {
     try {
-      const token = this.extractToken(client);
+      const token = this._extractToken(client);
       if (!token) {
-        this.logger.warn(`Socket ${client.id} rejected: missing access token`);
+        this._logger.warn(`Socket ${client.id} rejected: missing access token`);
         client.disconnect(true);
         return;
       }
+
       const payload =
-        await this.jwtTokenService.verifyAccessToken<AccessTokenPayload>(token);
+        await this._jwtTokenService.verifyAccessToken<AccessTokenPayload>(
+          token,
+        );
 
       if (!payload?.sub) {
         client.disconnect(true);
         return;
       }
+
       const userId = payload.sub;
       client.data.user = {
         userId,
@@ -94,16 +106,20 @@ export class RealtimeGateway
       };
 
       await client.join(RealtimeRooms.user(userId));
-      const existingSockets = this.onlineUsers.get(userId) ?? new Set<string>();
+
+      const existingSockets =
+        this._onlineUsers.get(userId) ?? new Set<string>();
       const wasOffline = existingSockets.size === 0;
       existingSockets.add(client.id);
-      this.onlineUsers.set(userId, existingSockets);
+      this._onlineUsers.set(userId, existingSockets);
+
       if (wasOffline) {
         this.server.emit(REALTIME_EVENTS.USER_ONLINE, { userId });
       }
-      this.logger.debug(`Socket connected: ${client.id} (user: ${userId})`);
+
+      this._logger.debug(`Socket connected: ${client.id} (user: ${userId})`);
     } catch {
-      this.logger.warn(
+      this._logger.warn(
         `Socket ${client.id} rejected: invalid or expired token`,
       );
       client.disconnect(true);
@@ -113,14 +129,18 @@ export class RealtimeGateway
   handleDisconnect(client: AuthenticatedSocket): void {
     const userId = client.data.user?.userId;
     if (!userId) return;
-    const userSockets = this.onlineUsers.get(userId);
+
+    const userSockets = this._onlineUsers.get(userId);
     if (!userSockets) return;
+
     userSockets.delete(client.id);
+
     if (userSockets.size === 0) {
-      this.onlineUsers.delete(userId);
+      this._onlineUsers.delete(userId);
       this.server.emit(REALTIME_EVENTS.USER_OFFLINE, { userId });
     }
-    this.logger.debug(`Socket disconnected: ${client.id} (user: ${userId})`);
+
+    this._logger.debug(`Socket disconnected: ${client.id} (user: ${userId})`);
   }
 
   @SubscribeMessage(REALTIME_EVENTS.ROOM_JOIN)
@@ -133,7 +153,7 @@ export class RealtimeGateway
       return { ok: false, error: 'Invalid room join request.' };
     }
 
-    const authorizer = this.roomAuthorizers.get(payload.type);
+    const authorizer = this._roomAuthorizers.get(payload.type);
     if (!authorizer) {
       return { ok: false, error: `Unsupported room type: ${payload.type}` };
     }
@@ -146,7 +166,7 @@ export class RealtimeGateway
       };
     }
 
-    const roomName = this.resolveRoomName(payload.type, payload.id);
+    const roomName = this._resolveRoomName(payload.type, payload.id);
     await client.join(roomName);
     return { ok: true };
   }
@@ -160,7 +180,7 @@ export class RealtimeGateway
       return { ok: false };
     }
 
-    const roomName = this.resolveRoomName(payload.type, payload.id);
+    const roomName = this._resolveRoomName(payload.type, payload.id);
     await client.leave(roomName);
     return { ok: true };
   }
@@ -170,7 +190,7 @@ export class RealtimeGateway
     @ConnectedSocket() client: AuthenticatedSocket,
     @MessageBody() payload: TypingPayload,
   ): void {
-    this.broadcastTyping(client, payload?.conversationId, true);
+    this._broadcastTyping(client, payload?.conversationId, true);
   }
 
   @SubscribeMessage(REALTIME_EVENTS.TYPING_STOP)
@@ -178,10 +198,10 @@ export class RealtimeGateway
     @ConnectedSocket() client: AuthenticatedSocket,
     @MessageBody() payload: TypingPayload,
   ): void {
-    this.broadcastTyping(client, payload?.conversationId, false);
+    this._broadcastTyping(client, payload?.conversationId, false);
   }
 
-  private broadcastTyping(
+  private _broadcastTyping(
     client: AuthenticatedSocket,
     conversationId: string | undefined,
     isTyping: boolean,
@@ -198,13 +218,14 @@ export class RealtimeGateway
       isTyping,
     });
   }
-  private resolveRoomName(type: RealtimeRoomType, id: string): string {
+
+  private _resolveRoomName(type: RealtimeRoomType, id: string): string {
     return type === 'conversation'
       ? RealtimeRooms.conversation(id)
       : RealtimeRooms.ride(id);
   }
 
-  private extractToken(client: Socket): string | null {
+  private _extractToken(client: Socket): string | null {
     const authToken = client.handshake.auth?.token;
     if (typeof authToken === 'string' && authToken.trim()) {
       return authToken.replace(/^Bearer\s+/i, '').trim();
@@ -214,6 +235,7 @@ export class RealtimeGateway
     if (typeof authHeader === 'string' && authHeader.startsWith('Bearer ')) {
       return authHeader.slice(7).trim();
     }
+
     return null;
   }
 }
