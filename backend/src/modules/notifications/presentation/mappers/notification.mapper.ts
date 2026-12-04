@@ -1,4 +1,4 @@
-import type { NotificationEntity } from '../../domain/entity/notification.entity';
+import type { NotificationEntity } from '../../domain/entities/notification.entity';
 import type { NotificationResponseDto } from '../dto/notification-response.dto';
 
 export class NotificationMapper {

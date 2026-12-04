@@ -1,6 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
-import type { NotificationMetadata } from '../../../domain/entity/notification.entity';
+import type { NotificationMetadata } from '../../../domain/entities/notification.entity';
 import {
   NotificationCategory,
   NotificationChannel,

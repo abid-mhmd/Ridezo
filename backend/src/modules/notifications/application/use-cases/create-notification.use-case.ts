@@ -5,7 +5,7 @@ import {
   REALTIME_EMITTER,
   type IRealtimeEmitter,
 } from '../../../../infrastructure/realtime/realtime.port';
-import type { NotificationEntity } from '../../domain/entity/notification.entity';
+import type { NotificationEntity } from '../../domain/entities/notification.entity';
 import {
   NOTIFICATION_REPOSITORY,
   type INotificationRepository,

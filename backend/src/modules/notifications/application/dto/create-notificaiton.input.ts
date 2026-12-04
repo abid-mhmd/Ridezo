@@ -1,4 +1,4 @@
-import type { NotificationMetadata } from '../../domain/entity/notification.entity';
+import type { NotificationMetadata } from '../../domain/entities/notification.entity';
 import type {
   NotificationType,
   NotificationChannel,

@@ -1,6 +1,6 @@
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { NotificationEntity } from '../../../domain/entity/notification.entity';
+import { NotificationEntity } from '../../../domain/entities/notification.entity';
 import {
   NotificationChannel,
   NotificationDeliveryStatus,

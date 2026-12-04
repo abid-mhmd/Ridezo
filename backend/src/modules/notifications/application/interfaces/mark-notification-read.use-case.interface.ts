@@ -1,4 +1,4 @@
-import type { NotificationEntity } from '../../domain/entity/notification.entity';
+import type { NotificationEntity } from '../../domain/entities/notification.entity';
 
 export const MARK_NOTIFICATION_READ_USE_CASE = Symbol(
   'MARK_NOTIFICATION_READ_USE_CASE',

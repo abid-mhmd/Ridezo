@@ -1,4 +1,4 @@
-import type { NotificationEntity } from '../../domain/entity/notification.entity';
+import type { NotificationEntity } from '../../domain/entities/notification.entity';
 import type { ListNotificationsQueryDto } from '../dto/list-notification-query.dto';
 
 export const LIST_NOTIFICATIONS_USE_CASE = Symbol(

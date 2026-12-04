@@ -1,7 +1,7 @@
 import type {
   NotificationEntity,
   NotificationMetadata,
-} from '../entity/notification.entity';
+} from '../entities/notification.entity';
 import type {
   NotificationCategory,
   NotificationChannel,
