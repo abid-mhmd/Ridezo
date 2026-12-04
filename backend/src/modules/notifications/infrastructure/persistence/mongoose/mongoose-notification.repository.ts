@@ -13,7 +13,6 @@ import {
 } from '../../../domain/respositories/notification.repository';
 import { Notification, type NotificationDocument } from './notification.schema';
 import { Injectable } from '@nestjs/common';
-import { exec } from 'child_process';
 
 interface CategoryCountAggregation {
   _id: string;

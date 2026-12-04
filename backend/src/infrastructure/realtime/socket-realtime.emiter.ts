@@ -3,7 +3,6 @@ import { Injectable } from '@nestjs/common';
 import { RealtimeRooms } from './realtime.constants';
 import { RealtimeGateway } from './realtime.gateway';
 import type { IRealtimeEmitter } from './realtime.port';
-import { string } from 'joi';
 
 @Injectable()
 export class SocketRealtimeEmitter implements IRealtimeEmitter {
