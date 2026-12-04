@@ -1,4 +1,4 @@
-import { Logger } from '@nestjs/common';
+import { Inject, Logger } from '@nestjs/common';
 import {
   ConnectedSocket,
   MessageBody,
@@ -9,8 +9,10 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import type { Server, Socket } from 'socket.io';
-
-import { JwtTokenService } from '../security/jwt-token.service';
+import {
+  TOKEN_SERVICE,
+  type ITokenService,
+} from '../../modules/auth/application/ports/token.service';
 import {
   REALTIME_EVENTS,
   RealtimeRooms,
@@ -65,8 +67,10 @@ export class RealtimeGateway
     RoomAuthorizer
   >();
 
-  constructor(private readonly _jwtTokenService: JwtTokenService) {}
-
+  constructor(
+    @Inject(TOKEN_SERVICE)
+    private readonly _tokenService: ITokenService,
+  ) {}
   registerRoomAuthorizer(
     type: RealtimeRoomType,
     authorizer: RoomAuthorizer,
@@ -89,9 +93,7 @@ export class RealtimeGateway
       }
 
       const payload =
-        await this._jwtTokenService.verifyAccessToken<AccessTokenPayload>(
-          token,
-        );
+        await this._tokenService.verifyAccessToken<AccessTokenPayload>(token);
 
       if (!payload?.sub) {
         client.disconnect(true);

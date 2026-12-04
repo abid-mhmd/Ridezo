@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { SecurityModule } from '../../infrastructure/redis/security/security.module';
+import { UsersModule } from '../users/users.module';
 import { CREATE_NOTIFICATION_USE_CASE } from './application/interfaces/create-notification.use-case.interface';
 import { GET_UNREAD_NOTIFICATION_COUNT_USE_CASE } from './application/interfaces/get-unread-notification-count.use-case.intreface';
 import { LIST_NOTIFICATIONS_USE_CASE } from './application/interfaces/list-notification.use-case.interface';
@@ -23,6 +25,8 @@ import { MongooseModule } from '@nestjs/mongoose';
     MongooseModule.forFeature([
       { name: Notification.name, schema: NotificationSchema },
     ]),
+    SecurityModule,
+    UsersModule,
   ],
   controllers: [NotificationsController],
   providers: [
