@@ -15,6 +15,14 @@ import {
 import type { VehicleDocumentEntity } from '../../../vehicles/domain/entities/vehicle-document.entity';
 import type { ReviewVehicleDocumentDto } from '../dto/review-vehicle-document.dto';
 import type { IReviewAdminVehicleDocumentUseCase } from '../interfaces/review-admin-vehicle-document.use-case.interface';
+import {
+  CREATE_NOTIFICATION_USE_CASE,
+  type ICreateNotificationUseCase,
+} from '../../../notifications/application/interfaces/create-notification.use-case.interface';
+import {
+  NotificationCategory,
+  NotificationType,
+} from '../../../notifications/domain/enums/notificaiton.enums';
 
 @Injectable()
 export class ReviewAdminVehicleDocumentUseCase implements IReviewAdminVehicleDocumentUseCase {
@@ -24,6 +32,9 @@ export class ReviewAdminVehicleDocumentUseCase implements IReviewAdminVehicleDoc
 
     @Inject(VEHICLE_DOCUMENT_REPOSITORY)
     private readonly vehicleDocumentRepository: IVehicleDocumentRepository,
+
+    @Inject(CREATE_NOTIFICATION_USE_CASE)
+    private readonly createNotificationUseCase: ICreateNotificationUseCase,
   ) {}
 
   async execute(
@@ -65,6 +76,36 @@ export class ReviewAdminVehicleDocumentUseCase implements IReviewAdminVehicleDoc
 
     if (!updated) {
       throw new NotFoundException('Vehicle document not found.');
+    }
+
+    try {
+      const isApproved = !isRejected;
+      const vehicleLabel =
+        [vehicle.brand, vehicle.model].filter(Boolean).join(' ') ||
+        'your vehicle';
+      const regSuffix = vehicle.registrationNumber
+        ? ` (${vehicle.registrationNumber})`
+        : '';
+
+      await this.createNotificationUseCase.execute({
+        recipientId: vehicle.ownerId,
+        category: NotificationCategory.ACCOUNT,
+        type: isApproved
+          ? NotificationType.VEHICLE_APPROVED
+          : NotificationType.VEHICLE_REJECTED,
+        title: isApproved
+          ? 'Vehicle Document Approved'
+          : 'Vehicle Document Rejected',
+        body: isApproved
+          ? `A document for ${vehicleLabel}${regSuffix} has been approved.`
+          : `A document for ${vehicleLabel}${regSuffix} was rejected. Reason: ${trimmedReason}`,
+        metadata: {
+          vehicleId: vehicle.id,
+          actionUrl: `/vehicles/${vehicle.id}/documents`,
+        },
+      });
+    } catch {
+      // Do not block admin document review response
     }
 
     return updated;

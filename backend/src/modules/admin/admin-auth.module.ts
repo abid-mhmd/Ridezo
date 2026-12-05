@@ -43,6 +43,7 @@ import { REVIEW_USER_IDENTITY_USE_CASE } from './application/interfaces/review-u
 import { ReviewUserIdentityUseCase } from './application/use-cases/review-user-identity.use-case';
 import { RecurringRidesModule } from '../recurring-rides/recurring-rides.module';
 import { AdminRecurringRidesController } from './presentation/admin-recurring-rides.controller';
+import { NotificationsModule } from '../notifications/notifications.module';
 
 @Module({
   imports: [
@@ -53,6 +54,7 @@ import { AdminRecurringRidesController } from './presentation/admin-recurring-ri
     VehiclesModule,
     SecurityModule,
     RecurringRidesModule,
+    NotificationsModule,
   ],
   controllers: [
     AdminAuthController,

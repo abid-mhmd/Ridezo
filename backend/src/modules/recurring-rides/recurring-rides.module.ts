@@ -40,6 +40,7 @@ import {
 } from './infrastructure/persistence/mongoose/recurring-subscription.schema';
 import { GenerateRecurringRidesJob } from './infrastructure/scheduler/generate-recurring-rides.job';
 import { RecurringRidesController } from './presentation/recurring-rides.controller';
+import { NotificationsModule } from '../notifications/notifications.module';
 
 @Module({
   imports: [
@@ -53,6 +54,7 @@ import { RecurringRidesController } from './presentation/recurring-rides.control
     RidesModule,
     BookingsModule,
     VehiclesModule,
+    NotificationsModule,
   ],
   controllers: [RecurringRidesController],
   providers: [

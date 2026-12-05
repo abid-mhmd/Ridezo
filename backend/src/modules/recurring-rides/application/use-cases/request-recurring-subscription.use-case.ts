@@ -2,7 +2,6 @@ import {
   BadRequestException,
   ConflictException,
   Inject,
-  Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import {
@@ -20,15 +19,25 @@ import {
 import type { CreateRecurringSubscriptionDto } from '../dto/create-recurrring-subscription.dto';
 import type { IRequestRecurringSubscriptionUseCase } from '../interfaces/request-recurring-subscription.use-case.interface';
 import { RecurringSubscriptionEntity } from '../../domain/entities/recurring-subscription.entity';
+import {
+  CREATE_NOTIFICATION_USE_CASE,
+  type ICreateNotificationUseCase,
+} from '../../../notifications/application/interfaces/create-notification.use-case.interface';
+import {
+  NotificationCategory,
+  NotificationType,
+} from '../../../notifications/domain/enums/notificaiton.enums';
 
-@Injectable()
 export class RequestRecurringSubscriptionUseCase implements IRequestRecurringSubscriptionUseCase {
   constructor(
     @Inject(RECURRING_RIDE_REPOSITORY)
     private readonly _recurringRideRepository: IRecurringRideRepository,
     @Inject(RECURRING_SUBSCRIPTION_REPOSITORY)
     private readonly _subscriptionRepository: IRecurringSubscriptionRepository,
+    @Inject(CREATE_NOTIFICATION_USE_CASE)
+    private readonly _createNotificationUseCase: ICreateNotificationUseCase,
   ) {}
+
   async execute(
     scheduleId: string,
     passengerId: string,
@@ -71,7 +80,7 @@ export class RequestRecurringSubscriptionUseCase implements IRequestRecurringSub
       );
     }
 
-    return this._subscriptionRepository.create({
+    const created = await this._subscriptionRepository.create({
       recurringRideId: schedule.id,
       passengerId,
       driverId: schedule.driverId,
@@ -80,5 +89,34 @@ export class RequestRecurringSubscriptionUseCase implements IRequestRecurringSub
       message: dto.message?.trim() ?? '',
       status: RecurringSubscriptionStatus.PENDING,
     });
+
+    try {
+      const originLabel = schedule.origin?.name?.split(',')[0]?.trim();
+      const destinationLabel = schedule.destination?.name
+        ?.split(',')[0]
+        ?.trim();
+      const routeLabel =
+        originLabel && destinationLabel
+          ? `${originLabel} → ${destinationLabel}`
+          : undefined;
+
+      await this._createNotificationUseCase.execute({
+        recipientId: schedule.driverId,
+        actorId: passengerId,
+        category: NotificationCategory.BOOKING,
+        type: NotificationType.RECURRING_SUBSCRIPTION_REQUESTED,
+        title: 'New Recurring Commute Request',
+        body: `A passenger requested ${dto.seatsRequested} recurring seat${dto.seatsRequested > 1 ? 's' : ''}${routeLabel ? ` on ${routeLabel}` : ''}.`,
+        metadata: {
+          recurringRideId: schedule.id,
+          ...(routeLabel ? { routeLabel } : {}),
+          actionUrl: `/recurring-rides/${schedule.id}`,
+        },
+      });
+    } catch {
+      // Do not fail subscription creation if notification dispatch fails
+    }
+
+    return created;
   }
 }
