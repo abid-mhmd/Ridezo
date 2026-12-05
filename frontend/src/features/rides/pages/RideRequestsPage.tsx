@@ -5,6 +5,7 @@ import {
   Calendar,
   CarFront,
   Check,
+  MessageSquare,
   Clock,
   Eye,
   ExternalLink,
@@ -30,6 +31,7 @@ import type {
   BookingStatus,
 } from '../../bookings/types/booking-types';
 import type { Ride } from '../types/ride.types';
+import { useStartConversation } from '../../chat/hooks/useStartConversation';
 
 type FilterTab = 'pending' | 'accepted' | 'rejected' | 'all';
 
@@ -124,6 +126,7 @@ export default function RideRequestsPage() {
   // Inline decline reason state
   const [decliningId, setDecliningId] = useState<string | null>(null);
   const [declineReason, setDeclineReason] = useState('');
+  const { startConversation, openingKey, chatError } = useStartConversation();
 
   const selectedRideId = manualRideId || rideId || rides[0]?.id || '';
 
@@ -400,9 +403,9 @@ export default function RideRequestsPage() {
         )}
       </div>
 
-      {error && (
+      {(error || chatError) && (
         <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-3.5 text-xs text-red-300">
-          {error}
+          {error || chatError}
         </div>
       )}
 
@@ -599,6 +602,21 @@ export default function RideRequestsPage() {
                     >
                       <ExternalLink size={13} />
                       View Ride
+                    </button>
+                    <button
+                      type="button"
+                      disabled={openingKey === item.id}
+                      onClick={() =>
+                        void startConversation({
+                          rideId: item.rideId,
+                          participantId: item.passengerId,
+                          key: item.id,
+                        })
+                      }
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#8b78ff]/35 bg-[#8b78ff]/15 px-3.5 py-2 text-xs font-semibold text-[#c7bfff] transition hover:bg-[#8b78ff]/25 disabled:opacity-50"
+                    >
+                      <MessageSquare size={13} />
+                      {openingKey === item.id ? 'Opening...' : 'Message'}
                     </button>
 
                     {item.status === 'accepted' && (
