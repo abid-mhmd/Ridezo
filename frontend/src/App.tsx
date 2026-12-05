@@ -46,6 +46,7 @@ import RecurringRidesPage from './features/recurring-rides/pages/RecurringRidesP
 import RecurringRideDetailsPage from './features/recurring-rides/pages/RecurringRideDetailsPage';
 import AdminRecurringRidesPage from './features/admin/recurring-rides/pages/AdminRecurringRidesPage';
 import NotificationsPage from './features/notifications/components/pages/NotificationsPage';
+import MessagesPage from './features/chat/pages/MessagePage';
 
 function GoogleCallbackHandler({
   onLoginSuccess,
@@ -398,6 +399,7 @@ function App() {
           <Route path="/my-rides/requests" element={<RideRequestsPage />} />
           <Route path="/booking-success" element={<BookingSuccessPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
+          <Route path="/chat" element={<MessagesPage />} />
         </Route>
 
         {/* Fallback */}
