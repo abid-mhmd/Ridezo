@@ -24,6 +24,7 @@ import { RidesController } from './presentation/rides.controller';
 import { SecurityModule } from '../../infrastructure/redis/security/security.module';
 import { SearchRidesUseCase } from './application/use-cases/search-rides.use-case';
 import { SEARCH_RIDES_USE_CASE } from './application/interfaces/search-rides.use-case.interface';
+import { NotificationsModule } from '../notifications/notifications.module';
 
 @Module({
   imports: [
@@ -37,6 +38,7 @@ import { SEARCH_RIDES_USE_CASE } from './application/interfaces/search-rides.use
     SecurityModule,
     VehiclesModule,
     forwardRef(() => BookingsModule),
+    NotificationsModule,
   ],
   controllers: [RidesController],
   providers: [
