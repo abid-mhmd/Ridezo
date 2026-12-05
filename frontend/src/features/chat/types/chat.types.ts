@@ -2,6 +2,22 @@ export type ConversationStatus = 'active' | 'archived';
 export type MessageType = 'text' | 'system';
 export type ConversationFilter = 'all' | 'unread' | 'upcoming' | 'past';
 
+export interface ConversationParticipant {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  profilePhoto: string | null;
+  phone: string;
+  role: 'driver' | 'passenger';
+}
+
+export interface ConversationRideSummary {
+  id: string;
+  originName: string;
+  destinationName: string;
+  departureTime: string | null;
+}
 export interface ConversationItem {
   id: string;
   rideId: string;
@@ -13,6 +29,8 @@ export interface ConversationItem {
   lastMessageAt: string | null;
   lastMessageSenderId: string | null;
   unreadCount: number;
+  otherParticipant?: ConversationParticipant | null;
+  ride?: ConversationRideSummary | null;
   createdAt: string;
   updatedAt: string;
 }

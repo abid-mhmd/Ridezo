@@ -8,6 +8,11 @@ export class ChatMapper {
     entity: ConversationEntity,
     currentUserId: string,
   ): ConversationResponseDto {
+    const isCurrentUserDriver = entity.driverId === currentUserId;
+    const otherUser = isCurrentUserDriver ? entity.passenger : entity.driver;
+    const otherRole: 'driver' | 'passenger' = isCurrentUserDriver
+      ? 'passenger'
+      : 'driver';
     return {
       id: entity.id,
       rideId: entity.rideId,
@@ -21,6 +26,27 @@ export class ChatMapper {
         : null,
       lastMessageSenderId: entity.lastMessageSenderId,
       unreadCount: entity.unreadCounts[currentUserId] ?? 0,
+      otherParticipant: otherUser
+        ? {
+            id: otherUser.id,
+            firstName: otherUser.firstName,
+            lastName: otherUser.lastName,
+            email: otherUser.email,
+            phone: otherUser.phone ?? null,
+            profilePhoto: otherUser.profilePhoto ?? null,
+            role: otherRole,
+          }
+        : null,
+      ride: entity.ride
+        ? {
+            id: entity.ride.id,
+            originName: entity.ride.originName,
+            destinationName: entity.ride.destinationName,
+            departureTime: entity.ride.departureTime
+              ? entity.ride.departureTime.toISOString()
+              : null,
+          }
+        : null,
       createdAt: entity.createdAt.toISOString(),
       updatedAt: entity.updatedAt.toISOString(),
     };

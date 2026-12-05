@@ -1,6 +1,11 @@
 import { Injectable } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import type { ConversationEntity } from '../../../domain/entities/conversation.entity';
+import type {
+  ConversationEntity,
+  ConversationRideSummary,
+  ConversationUserSummary,
+} from '../../../domain/entities/conversation.entity';
 import { ConversationStatus } from '../../../domain/enums/chat.enums';
 import type {
   CreateConversationData,
@@ -10,19 +15,49 @@ import type {
   UpdateLastMessageParams,
 } from '../../../domain/repositories/conversation.repository';
 import { Conversation, type ConversationDocument } from './conversation.schema';
-import { InjectModel } from '@nestjs/mongoose';
 
-Injectable();
+interface PopulatedUserDoc {
+  _id: Types.ObjectId;
+  firstName?: string;
+  lastName?: string;
+  phone?: string;
+  email?: string;
+  profilePhoto?: string | null;
+}
+
+interface PopulatedRideDoc {
+  _id: Types.ObjectId;
+  origin?: { name?: string };
+  destination?: { name?: string };
+  departureTime?: Date;
+}
+
+@Injectable()
 export class MongooseConversationRepository implements IConversationRepository {
+  private readonly _populatePaths = [
+    { path: 'driverId', select: 'firstName lastName email phone profilePhoto' },
+    {
+      path: 'passengerId',
+      select: 'firstName lastName email phone profilePhoto',
+    },
+    { path: 'rideId', select: 'origin.name destination.name departureTime' },
+  ];
+
   constructor(
     @InjectModel(Conversation.name)
     private readonly _conversationModel: Model<ConversationDocument>,
   ) {}
+
   async findById(id: string): Promise<ConversationEntity | null> {
     if (!Types.ObjectId.isValid(id)) {
       return null;
     }
-    const doc = await this._conversationModel.findById(id).exec();
+
+    const doc = await this._conversationModel
+      .findById(id)
+      .populate(this._populatePaths)
+      .exec();
+
     return doc ? this._toEntity(doc) : null;
   }
 
@@ -38,15 +73,19 @@ export class MongooseConversationRepository implements IConversationRepository {
     ) {
       return null;
     }
+
     const doc = await this._conversationModel
       .findOne({
         rideId: new Types.ObjectId(rideId),
         driverId: new Types.ObjectId(driverId),
         passengerId: new Types.ObjectId(passengerId),
       })
+      .populate(this._populatePaths)
       .exec();
+
     return doc ? this._toEntity(doc) : null;
   }
+
   async create(data: CreateConversationData): Promise<ConversationEntity> {
     const rideObjectId = new Types.ObjectId(data.rideId);
     const driverObjectId = new Types.ObjectId(data.driverId);
@@ -67,8 +106,10 @@ export class MongooseConversationRepository implements IConversationRepository {
       },
     });
 
+    await doc.populate(this._populatePaths);
     return this._toEntity(doc);
   }
+
   async findByUser(
     params: FindUserConversationsParams,
   ): Promise<PaginatedConversationsResult> {
@@ -87,12 +128,14 @@ export class MongooseConversationRepository implements IConversationRepository {
     const [docs, total] = await Promise.all([
       this._conversationModel
         .find(filter)
+        .populate(this._populatePaths)
         .sort({ lastMessageAt: -1, updatedAt: -1 })
         .skip(skip)
         .limit(params.limit)
         .exec(),
       this._conversationModel.countDocuments(filter).exec(),
     ]);
+
     return {
       items: docs.map((doc) => this._toEntity(doc)),
       total,
@@ -105,6 +148,7 @@ export class MongooseConversationRepository implements IConversationRepository {
     if (!Types.ObjectId.isValid(params.conversationId)) {
       return null;
     }
+
     const doc = await this._conversationModel
       .findByIdAndUpdate(
         params.conversationId,
@@ -120,7 +164,9 @@ export class MongooseConversationRepository implements IConversationRepository {
         },
         { new: true },
       )
+      .populate(this._populatePaths)
       .exec();
+
     return doc ? this._toEntity(doc) : null;
   }
 
@@ -142,10 +188,12 @@ export class MongooseConversationRepository implements IConversationRepository {
         },
         { new: true },
       )
+      .populate(this._populatePaths)
       .exec();
 
     return doc ? this._toEntity(doc) : null;
   }
+
   async countTotalUnreadForUser(userId: string): Promise<number> {
     const docs = await this._conversationModel
       .find(
@@ -163,6 +211,7 @@ export class MongooseConversationRepository implements IConversationRepository {
       return sum + (counts[userId] ?? 0);
     }, 0);
   }
+
   async isParticipant(
     conversationId: string,
     userId: string,
@@ -184,6 +233,56 @@ export class MongooseConversationRepository implements IConversationRepository {
     return Boolean(exists);
   }
 
+  private _extractId(value: unknown): string {
+    if (value instanceof Types.ObjectId) {
+      return value.toString();
+    }
+    if (typeof value === 'object' && value !== null && '_id' in value) {
+      return String((value as { _id: Types.ObjectId })._id);
+    }
+    return String(value);
+  }
+
+  private _extractUserSummary(value: unknown): ConversationUserSummary | null {
+    if (
+      typeof value !== 'object' ||
+      value === null ||
+      value instanceof Types.ObjectId ||
+      !('_id' in value)
+    ) {
+      return null;
+    }
+
+    const user = value as PopulatedUserDoc;
+    return {
+      id: user._id.toString(),
+      firstName: user.firstName ?? '',
+      lastName: user.lastName ?? '',
+      phone: user.phone ?? '',
+      email: user.email ?? '',
+      profilePhoto: user.profilePhoto ?? null,
+    };
+  }
+
+  private _extractRideSummary(value: unknown): ConversationRideSummary | null {
+    if (
+      typeof value !== 'object' ||
+      value === null ||
+      value instanceof Types.ObjectId ||
+      !('_id' in value)
+    ) {
+      return null;
+    }
+
+    const ride = value as PopulatedRideDoc;
+    return {
+      id: ride._id.toString(),
+      originName: ride.origin?.name ?? '',
+      destinationName: ride.destination?.name ?? '',
+      departureTime: ride.departureTime ?? null,
+    };
+  }
+
   private _mapUnreadCounts(
     rawCounts: Map<string, number> | Record<string, number> | undefined,
   ): Record<string, number> {
@@ -197,20 +296,24 @@ export class MongooseConversationRepository implements IConversationRepository {
 
     return { ...rawCounts };
   }
+
   private _toEntity(doc: ConversationDocument): ConversationEntity {
     return {
       id: doc._id.toString(),
-      rideId: doc.rideId.toString(),
-      driverId: doc.driverId.toString(),
-      passengerId: doc.passengerId.toString(),
-      participants: doc.participants.map((p) => p.toString()),
+      rideId: this._extractId(doc.rideId),
+      driverId: this._extractId(doc.driverId),
+      passengerId: this._extractId(doc.passengerId),
+      participants: doc.participants.map((p) => this._extractId(p)),
       status: doc.status,
       lastMessageText: doc.lastMessageText ?? null,
       lastMessageAt: doc.lastMessageAt ?? null,
       lastMessageSenderId: doc.lastMessageSenderId
-        ? doc.lastMessageSenderId.toString()
+        ? this._extractId(doc.lastMessageSenderId)
         : null,
       unreadCounts: this._mapUnreadCounts(doc.unreadCounts),
+      driver: this._extractUserSummary(doc.driverId),
+      passenger: this._extractUserSummary(doc.passengerId),
+      ride: this._extractRideSummary(doc.rideId),
       createdAt: doc.createdAt,
       updatedAt: doc.updatedAt,
     };

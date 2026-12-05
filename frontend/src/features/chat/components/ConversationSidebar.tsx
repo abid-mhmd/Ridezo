@@ -28,6 +28,37 @@ function formatSidebarTime(isoDate: string | null): string {
   return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
 }
 
+function getDisplayName(conv: ConversationItem, fallbackRole: string): string {
+  const fullName = [
+    conv.otherParticipant?.firstName,
+    conv.otherParticipant?.lastName,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .trim();
+
+  return (
+    fullName || `${fallbackRole} · #${conv.rideId.slice(-6).toUpperCase()}`
+  );
+}
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return name.slice(0, 2).toUpperCase();
+}
+
+function getRouteLabel(conv: ConversationItem): string {
+  if (conv.ride?.originName && conv.ride?.destinationName) {
+    const origin = conv.ride.originName.split(',')[0];
+    const dest = conv.ride.destinationName.split(',')[0];
+    return `${origin} → ${dest}`;
+  }
+  return `Ride #${conv.rideId.slice(-6).toUpperCase()}`;
+}
+
 export function ConversationSidebar({
   conversations,
   activeConversationId,
@@ -51,9 +82,17 @@ export function ConversationSidebar({
   const filteredConversations = conversations.filter((conv) => {
     if (!search.trim()) return true;
     const q = search.toLowerCase();
+    const roleLabel = conv.driverId === currentUserId ? 'Passenger' : 'Driver';
+    const name = getDisplayName(conv, roleLabel).toLowerCase();
+    const email = (conv.otherParticipant?.email ?? '').toLowerCase();
+    const route = getRouteLabel(conv).toLowerCase();
+    const lastMsg = (conv.lastMessageText ?? '').toLowerCase();
+
     return (
-      (conv.lastMessageText ?? '').toLowerCase().includes(q) ||
-      conv.rideId.toLowerCase().includes(q)
+      name.includes(q) ||
+      email.includes(q) ||
+      route.includes(q) ||
+      lastMsg.includes(q)
     );
   });
 
@@ -67,7 +106,7 @@ export function ConversationSidebar({
             type="text"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search conversations or trips..."
+            placeholder="Search name, email, or route..."
             className="w-full rounded-lg border border-white/10 bg-[#141726] py-2 pl-9 pr-3 text-sm text-white placeholder-slate-500 outline-none focus:border-fuchsia-500/50"
           />
         </div>
@@ -94,7 +133,7 @@ export function ConversationSidebar({
       </div>
 
       {/* Conversation List */}
-      <div className="flex-1 overflow-y-auto divide-y divide-white/5">
+      <div className="flex-1 divide-y divide-white/5 overflow-y-auto">
         {filteredConversations.length === 0 ? (
           <div className="p-6 text-center text-sm text-slate-400">
             No conversations found.
@@ -107,6 +146,10 @@ export function ConversationSidebar({
                 : conv.driverId;
             const roleLabel =
               conv.driverId === currentUserId ? 'Passenger' : 'Driver';
+            const displayName = getDisplayName(conv, roleLabel);
+            const email = conv.otherParticipant?.email;
+            const avatar = conv.otherParticipant?.profilePhoto;
+            const routeLabel = getRouteLabel(conv);
             const isActive = conv.id === activeConversationId;
             const online = isUserOnline(otherUserId);
 
@@ -122,7 +165,15 @@ export function ConversationSidebar({
                 }`}
               >
                 <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-fuchsia-500/15 text-xs font-semibold text-fuchsia-200">
-                  {roleLabel.slice(0, 2).toUpperCase()}
+                  {avatar ? (
+                    <img
+                      src={avatar}
+                      alt={displayName}
+                      className="h-10 w-10 rounded-full object-cover"
+                    />
+                  ) : (
+                    getInitials(displayName)
+                  )}
                   {online && (
                     <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[#0d0f1a] bg-emerald-400" />
                   )}
@@ -130,16 +181,27 @@ export function ConversationSidebar({
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-sm font-semibold text-white">
-                      {roleLabel} · #{conv.rideId.slice(-6).toUpperCase()}
-                    </span>
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <span className="truncate text-sm font-semibold text-white">
+                        {displayName}
+                      </span>
+                      <span className="shrink-0 rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-slate-300">
+                        {roleLabel}
+                      </span>
+                    </div>
                     <span className="shrink-0 text-[11px] text-slate-400">
                       {formatSidebarTime(conv.lastMessageAt ?? conv.updatedAt)}
                     </span>
                   </div>
 
-                  <p className="mt-0.5 text-xs text-fuchsia-300/80">
-                    Ride #{conv.rideId.slice(-6).toUpperCase()}
+                  {email && (
+                    <p className="truncate text-[11px] text-slate-400">
+                      {email}
+                    </p>
+                  )}
+
+                  <p className="mt-0.5 truncate text-xs text-fuchsia-300/80">
+                    {routeLabel}
                   </p>
 
                   <div className="mt-1 flex items-center justify-between gap-2">

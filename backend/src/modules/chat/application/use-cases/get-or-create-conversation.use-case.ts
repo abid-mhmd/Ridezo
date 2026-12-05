@@ -8,7 +8,14 @@ import {
   RIDE_REPOSITORY,
   type IRideRepository,
 } from '../../../rides/domain/repositories/ride.repository';
-import type { ConversationEntity } from '../../domain/entities/conversation.entity';
+import {
+  PROFILE_PHOTO_STORAGE,
+  type IProfilePhotoStorage,
+} from '../../../users/application/ports/profile-photo-storage';
+import type {
+  ConversationEntity,
+  ConversationUserSummary,
+} from '../../domain/entities/conversation.entity';
 import {
   CONVERSATION_REPOSITORY,
   type IConversationRepository,
@@ -23,6 +30,8 @@ export class GetOrCreateConversationUseCase implements IGetOrCreateConversationU
     private readonly _conversationRepository: IConversationRepository,
     @Inject(RIDE_REPOSITORY)
     private readonly _rideRepository: IRideRepository,
+    @Inject(PROFILE_PHOTO_STORAGE)
+    private readonly _profilePhotoStorage: IProfilePhotoStorage,
   ) {}
 
   async execute(
@@ -33,19 +42,23 @@ export class GetOrCreateConversationUseCase implements IGetOrCreateConversationU
     if (!ride) {
       throw new NotFoundException('Ride not found.');
     }
+
     const driverId = ride.driverId.toString();
     const isDriver = driverId === userId;
     const passengerId = isDriver ? dto.participantId : userId;
+
     if (!passengerId) {
       throw new BadRequestException(
         'participantId is required when the driver starts a conversation.',
       );
     }
+
     if (driverId === passengerId) {
       throw new BadRequestException(
         'You cannot start a conversation with yourself.',
       );
     }
+
     const existing =
       await this._conversationRepository.findByRideAndParticipants(
         dto.rideId,
@@ -54,13 +67,38 @@ export class GetOrCreateConversationUseCase implements IGetOrCreateConversationU
       );
 
     if (existing) {
-      return existing;
+      return this._resolveConversationPhotos(existing);
     }
 
-    return this._conversationRepository.create({
+    const created = await this._conversationRepository.create({
       rideId: dto.rideId,
       driverId,
       passengerId,
     });
+
+    return this._resolveConversationPhotos(created);
+  }
+
+  private async _resolveUserPhoto(
+    user?: ConversationUserSummary | null,
+  ): Promise<ConversationUserSummary | null> {
+    if (!user) return null;
+    if (!user.profilePhoto || user.profilePhoto.startsWith('http')) {
+      return user;
+    }
+
+    const url = await this._profilePhotoStorage.getUrl(user.profilePhoto);
+    return { ...user, profilePhoto: url };
+  }
+
+  private async _resolveConversationPhotos(
+    conversation: ConversationEntity,
+  ): Promise<ConversationEntity> {
+    const [driver, passenger] = await Promise.all([
+      this._resolveUserPhoto(conversation.driver),
+      this._resolveUserPhoto(conversation.passenger),
+    ]);
+
+    return { ...conversation, driver, passenger };
   }
 }

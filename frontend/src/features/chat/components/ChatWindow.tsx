@@ -61,6 +61,21 @@ export function ChatWindow({
 
   const otherRole =
     conversation.driverId === currentUserId ? 'Passenger' : 'Driver';
+  const displayName =
+    [
+      conversation.otherParticipant?.firstName,
+      conversation.otherParticipant?.lastName,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .trim() ||
+    `${otherRole} · #${conversation.rideId.slice(-6).toUpperCase()}`;
+  const otherEmail = conversation.otherParticipant?.email;
+  const avatar = conversation.otherParticipant?.profilePhoto;
+  const routeLabel =
+    conversation.ride?.originName && conversation.ride?.destinationName
+      ? `${conversation.ride.originName.split(',')[0]} → ${conversation.ride.destinationName.split(',')[0]}`
+      : `Ride #${conversation.rideId.slice(-6).toUpperCase()}`;
 
   const handleInputChange = (value: string) => {
     setDraft(value);
@@ -92,35 +107,49 @@ export function ChatWindow({
       {/* Header */}
       <header className="border-b border-white/10 bg-[#0f1220] px-5 py-3.5">
         <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-fuchsia-500/15 text-xs font-semibold text-fuchsia-200">
-              {otherRole.slice(0, 2).toUpperCase()}
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-fuchsia-500/15 text-xs font-semibold text-fuchsia-200">
+              {avatar ? (
+                <img
+                  src={avatar}
+                  alt={displayName}
+                  className="h-10 w-10 rounded-full object-cover"
+                />
+              ) : (
+                displayName.slice(0, 2).toUpperCase()
+              )}
             </div>
-            <div>
-              <h2 className="text-sm font-semibold text-white">
-                {otherRole} · #{conversation.rideId.slice(-6).toUpperCase()}
-              </h2>
-              <p className="flex items-center gap-1.5 text-xs text-slate-400">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h2 className="truncate text-sm font-semibold text-white">
+                  {displayName}
+                </h2>
+                <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-slate-300">
+                  {otherRole}
+                </span>
+              </div>
+              <p className="flex flex-wrap items-center gap-1.5 text-xs text-slate-400">
                 <span
                   className={`h-2 w-2 rounded-full ${
                     isOtherUserOnline ? 'bg-emerald-400' : 'bg-slate-500'
                   }`}
                 />
-                {isOtherUserOnline ? 'Online' : 'Offline'}
+                <span>{isOtherUserOnline ? 'Online' : 'Offline'}</span>
+                {otherEmail && <span>· {otherEmail}</span>}
+                <span className="text-fuchsia-300/80">· {routeLabel}</span>
               </p>
             </div>
           </div>
 
           <Link
             to={`/rides/${conversation.rideId}`}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-fuchsia-500/30 bg-fuchsia-500/10 px-3 py-1.5 text-xs font-medium text-fuchsia-200 transition hover:bg-fuchsia-500/20"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-fuchsia-500/30 bg-fuchsia-500/10 px-3 py-1.5 text-xs font-medium text-fuchsia-200 transition hover:bg-fuchsia-500/20"
           >
             View Trip
             <ExternalLink className="h-3.5 w-3.5" />
           </Link>
         </div>
       </header>
-
       {/* Messages Feed */}
       <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
         {isLoadingMessages ? (
