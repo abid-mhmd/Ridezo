@@ -9,11 +9,13 @@ import type {
   PaginatedConversationsResult,
   UpdateLastMessageParams,
 } from '../../../domain/repositories/conversation.repository';
-import { type ConversationDocument } from './conversation.schema';
+import { Conversation, type ConversationDocument } from './conversation.schema';
+import { InjectModel } from '@nestjs/mongoose';
 
 Injectable();
 export class MongooseConversationRepository implements IConversationRepository {
   constructor(
+    @InjectModel(Conversation.name)
     private readonly _conversationModel: Model<ConversationDocument>,
   ) {}
   async findById(id: string): Promise<ConversationEntity | null> {

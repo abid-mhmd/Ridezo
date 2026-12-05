@@ -16,6 +16,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { RecurringRidesModule } from './modules/recurring-rides/recurring-rides.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { RealtimeModule } from './infrastructure/realtime/realtime.module';
+import { ChatModule } from './modules/chat/chat.module';
 
 @Module({
   imports: [
@@ -70,6 +71,7 @@ import { RealtimeModule } from './infrastructure/realtime/realtime.module';
     RecurringRidesModule,
     RealtimeModule,
     NotificationsModule,
+    ChatModule,
   ],
   controllers: [AppController],
   providers: [AppService],
