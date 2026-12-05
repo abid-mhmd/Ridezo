@@ -6,31 +6,25 @@ import {
   Navigate,
   useNavigate,
 } from 'react-router-dom';
-
 import LoginPage from './features/auth/pages/loginPage';
 import RegisterPage from './features/auth/pages/RegisterPage';
 import VerifyEmailPage from './features/auth/pages/VerifyEmailPage';
 import ForgotPasswordPage from './features/auth/pages/ForgotPasswordPage';
 import ResetPasswordPage from './features/auth/pages/ResetPasswordPage';
 import { logoutUser } from './features/auth/api/auth.api';
-
 import AppLayout from './layouts/AppLayout';
 import ProfilePage from './features/user/pages/ProfilePage';
 import EditProfilePage from './features/user/pages/EditProfilePage';
-
 import type { AuthUser } from './features/auth/types/auth.types';
 import { setAccessToken, restoreSession } from './api/http';
 import { getMyProfile } from './features/user/api/profile.api';
-
 import AdminLoginPage from './features/admin/auth/pages/AdminLoginPage';
 import AdminUsersPage from './features/admin/users/pages/AdminUsersPage';
 import AdminLayout from './features/admin/components/AdminLayout';
-
 import {
   refreshAdminSession,
   logoutAdmin,
 } from './features/admin/auth/api/admin-auth.api';
-
 import HomePage from './features/rides/pages/HomePage';
 import VehiclesPage from './features/vehicles/pages/VehiclesPage';
 import AddVehiclePage from './features/vehicles/pages/AddVehiclePage';
@@ -51,6 +45,7 @@ import DriverRideDetailsPage from './features/rides/pages/DriverRideDetailsPage'
 import RecurringRidesPage from './features/recurring-rides/pages/RecurringRidesPage';
 import RecurringRideDetailsPage from './features/recurring-rides/pages/RecurringRideDetailsPage';
 import AdminRecurringRidesPage from './features/admin/recurring-rides/pages/AdminRecurringRidesPage';
+import NotificationsPage from './features/notifications/components/pages/NotificationsPage';
 
 function GoogleCallbackHandler({
   onLoginSuccess,
@@ -402,6 +397,7 @@ function App() {
           />
           <Route path="/my-rides/requests" element={<RideRequestsPage />} />
           <Route path="/booking-success" element={<BookingSuccessPage />} />
+          <Route path="/notifications" element={<NotificationsPage />} />
         </Route>
 
         {/* Fallback */}
