@@ -8,7 +8,7 @@ import {
 } from 'react';
 import { io, type Socket } from 'socket.io-client';
 
-import { apiRequest, getAccessToken, restoreSession } from '../api/http';
+import { apiRequest, getAccessToken } from '../api/http';
 import { API_ENDPOINTS } from '../common/constants/api_endpoints';
 import {
   REALTIME_EVENTS,
@@ -36,6 +36,7 @@ interface ConversationsUnreadApiResponse {
 }
 
 interface RealtimeProviderProps {
+  accessToken: string | null;
   children: ReactNode;
 }
 
@@ -53,7 +54,10 @@ const resolveSocketUrl = (): string => {
   return 'http://localhost:3000';
 };
 
-export function RealtimeProvider({ children }: RealtimeProviderProps) {
+export function RealtimeProvider({
+  accessToken,
+  children,
+}: RealtimeProviderProps) {
   const socketRef = useRef<Socket | null>(null);
 
   const [socketInstance, setSocketInstance] = useState<Socket | null>(null);
@@ -180,15 +184,16 @@ export function RealtimeProvider({ children }: RealtimeProviderProps) {
   );
 
   useEffect(() => {
-    let isCancelled = false;
+    if (!accessToken) {
+      if (socketRef.current) {
+        socketRef.current.removeAllListeners();
+        socketRef.current.disconnect();
+        socketRef.current = null;
+      }
+      return;
+    }
 
-    const initConnection = async () => {
-      const token = getAccessToken() ?? (await restoreSession());
-      if (!token || isCancelled) return;
-      connectWithToken(token);
-    };
-
-    void initConnection();
+    connectWithToken(accessToken);
 
     const handleSessionExpired = () => {
       disconnectRealtime();
@@ -197,7 +202,6 @@ export function RealtimeProvider({ children }: RealtimeProviderProps) {
     window.addEventListener('ridezo:session-expired', handleSessionExpired);
 
     return () => {
-      isCancelled = true;
       window.removeEventListener(
         'ridezo:session-expired',
         handleSessionExpired,
@@ -208,7 +212,7 @@ export function RealtimeProvider({ children }: RealtimeProviderProps) {
         socketRef.current = null;
       }
     };
-  }, [connectWithToken, disconnectRealtime]);
+  }, [accessToken, connectWithToken, disconnectRealtime]);
 
   const joinRoom = useCallback(
     (type: RealtimeRoomType, id: string): Promise<boolean> => {
