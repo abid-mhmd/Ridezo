@@ -21,6 +21,7 @@ import { CANCEL_BOOKING_USE_CASE } from './application/interfaces/cancel-booking
 import { CancelBookingUseCase } from './application/use-cases/cancel.booking.use-case';
 import { RESPOND_TO_BOOKING_REQUEST_USE_CASE } from './application/interfaces/respond-to-booking-request.use-case.interface';
 import { RespondToBookingRequestUseCase } from './application/use-cases/respond-to-booking-request.use-case';
+import { NotificationsModule } from '../notifications/notifications.module';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { RespondToBookingRequestUseCase } from './application/use-cases/respond-
     UsersModule,
     VehiclesModule,
     SecurityModule,
+    NotificationsModule,
   ],
   controllers: [BookingsController],
   providers: [

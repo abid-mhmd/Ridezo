@@ -28,14 +28,11 @@ export interface UpdateBookingStatusData {
 
 export interface IBookingRepository {
   create(data: CreateBookingData): Promise<BookingEntity>;
-
   findById(bookingId: string): Promise<BookingEntity | null>;
-
   findActiveByPassengerAndRide(
     passengerId: string,
     rideId: string,
   ): Promise<BookingEntity | null>;
-
   findByPassengerId(
     passengerId: string,
     query: ListBookingsQuery,
@@ -43,7 +40,6 @@ export interface IBookingRepository {
     bookings: BookingEntity[];
     total: number;
   }>;
-
   findByDriverId(
     driverId: string,
     query: ListBookingsQuery,
@@ -51,18 +47,16 @@ export interface IBookingRepository {
     bookings: BookingEntity[];
     total: number;
   }>;
-
   updateStatus(
     bookingId: string,
     expectedStatus: BookingStatus,
     data: UpdateBookingStatusData,
   ): Promise<BookingEntity | null>;
-
   findAll(query: ListBookingsQuery): Promise<{
     bookings: BookingEntity[];
     total: number;
   }>;
-
+  findByRideId(rideId: string): Promise<BookingEntity[]>;
   getConfirmedCoPassengerSummary(
     rideId: string,
   ): Promise<CoPassengerGenderSummary>;
