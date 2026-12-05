@@ -1,7 +1,6 @@
 import { MessageSquare } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-
 import { getAccessToken } from '../../../api/http';
 import { REALTIME_EVENTS } from '../../../common/constants/realtime.constants';
 import LoadingState from '../../../components/LoadingState';
@@ -37,6 +36,7 @@ export default function MessagesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const {
     socket,
+    isConnected,
     isUserOnline,
     joinRoom,
     leaveRoom,
@@ -61,7 +61,7 @@ export default function MessagesPage() {
   const [typingUsers, setTypingUsers] = useState<Record<string, boolean>>({});
   const [error, setError] = useState<string | null>(null);
 
-  //  Load conversation list
+  // Load conversation list
   useEffect(() => {
     let isCancelled = false;
 
@@ -101,7 +101,7 @@ export default function MessagesPage() {
     };
   }, [filter, activeConversationId, urlConversationId, setUnreadMessageCount]);
 
-  // Load messages & join Socket.IO room when activeConversationId changes
+  // Load message history & mark read when active conversation changes
   useEffect(() => {
     if (!activeConversationId) return;
 
@@ -133,20 +133,35 @@ export default function MessagesPage() {
       }
     };
 
-    void joinRoom('conversation', activeConversationId);
     void loadThread();
 
     return () => {
       isCancelled = true;
+    };
+  }, [activeConversationId, setUnreadMessageCount]);
+
+  // 3. Join/Leave Socket.IO conversation room whenever connected & activeConversationId is ready
+  useEffect(() => {
+    if (!activeConversationId || !isConnected) return;
+
+    void joinRoom('conversation', activeConversationId);
+
+    return () => {
       leaveRoom('conversation', activeConversationId);
     };
-  }, [activeConversationId, joinRoom, leaveRoom, setUnreadMessageCount]);
+  }, [activeConversationId, isConnected, joinRoom, leaveRoom]);
 
   // Real-time Socket.IO listeners
   useEffect(() => {
     if (!socket) return;
 
     const handleNewMessage = (incoming: ChatMessage) => {
+      // Clear typing indicator immediately when a message arrives
+      setTypingUsers((prev) => ({
+        ...prev,
+        [incoming.conversationId]: false,
+      }));
+
       if (incoming.conversationId === activeConversationId) {
         setMessages((prev) => {
           if (prev.some((m) => m.id === incoming.id)) return prev;
@@ -157,6 +172,11 @@ export default function MessagesPage() {
           void markConversationRead(incoming.conversationId).then((res) => {
             setTotalUnread(res.data.totalUnread);
             setUnreadMessageCount(res.data.totalUnread);
+            setConversations((prev) =>
+              prev.map((c) =>
+                c.id === incoming.conversationId ? { ...c, unreadCount: 0 } : c,
+              ),
+            );
           });
         }
       }
