@@ -4,4 +4,7 @@ export const RIDE_MESSAGES = {
   LIST_RETRIEVED: 'Your rides retrieved successfully.',
   UPDATED: 'Ride updated successfully.',
   CANCELLED: 'Ride cancelled successfully.',
+  STARTED: 'Trip started successfully.',
+  COMPLETED: 'Trip completed successfully.',
+  ACTIVE_RETRIEVED: 'Active trip details retrieved successfully.',
 } as const;

@@ -73,6 +73,9 @@ export class RideMapper {
       ...(ride.occurrenceDate && { occurrenceDate: ride.occurrenceDate }),
       pickupInstructions: ride.pickupInstructions,
       status: ride.status,
+      startedAt: ride.startedAt ?? null,
+      completedAt: ride.completedAt ?? null,
+      lastKnownLocation: ride.lastKnownLocation ?? null,
       createdAt: ride.createdAt,
       updatedAt: ride.updatedAt,
     };
