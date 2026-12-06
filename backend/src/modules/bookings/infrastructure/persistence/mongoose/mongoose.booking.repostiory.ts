@@ -35,7 +35,7 @@ export class MongooseBookingRepository
       driverId: new Types.ObjectId(data.driverId),
     });
 
-    return this.toEntity(booking);
+    return this._toEntity(booking);
   }
 
   async findById(bookingId: string): Promise<BookingEntity | null> {
@@ -45,7 +45,7 @@ export class MongooseBookingRepository
 
     const booking = await this.findDocumentById(bookingId);
 
-    return booking ? this.toEntity(booking) : null;
+    return booking ? this._toEntity(booking) : null;
   }
 
   async findActiveByPassengerAndRide(
@@ -69,7 +69,7 @@ export class MongooseBookingRepository
       })
       .exec();
 
-    return booking ? this.toEntity(booking) : null;
+    return booking ? this._toEntity(booking) : null;
   }
 
   async findByPassengerId(
@@ -125,7 +125,7 @@ export class MongooseBookingRepository
     ]);
 
     return {
-      bookings: documents.map((booking) => this.toEntity(booking)),
+      bookings: documents.map((booking) => this._toEntity(booking)),
       total,
     };
   }
@@ -156,7 +156,7 @@ export class MongooseBookingRepository
     ]);
 
     return {
-      bookings: documents.map((booking) => this.toEntity(booking)),
+      bookings: documents.map((booking) => this._toEntity(booking)),
       total,
     };
   }
@@ -191,7 +191,7 @@ export class MongooseBookingRepository
       )
       .exec();
 
-    return booking ? this.toEntity(booking) : null;
+    return booking ? this._toEntity(booking) : null;
   }
 
   async findAll(
@@ -241,7 +241,7 @@ export class MongooseBookingRepository
     ]);
 
     return {
-      bookings: documents.map((booking) => this.toEntity(booking)),
+      bookings: documents.map((booking) => this._toEntity(booking)),
       total,
     };
   }
@@ -293,10 +293,28 @@ export class MongooseBookingRepository
     const docs = await this.model
       .find({ rideId: new Types.ObjectId(rideId) })
       .exec();
-    return docs.map((doc) => this.toEntity(doc));
+    return docs.map((doc) => this._toEntity(doc));
   }
 
-  private toEntity(booking: BookingDocument): BookingEntity {
+  async markAcceptedAsCompletedByRideId(rideId: string): Promise<number> {
+    if (!Types.ObjectId.isValid(rideId)) return 0;
+
+    const result = await this.model
+      .updateMany(
+        {
+          rideId: new Types.ObjectId(rideId),
+          status: BookingStatus.ACCEPTED,
+        },
+        {
+          $set: { status: BookingStatus.COMPLETED },
+        },
+      )
+      .exec();
+
+    return result.modifiedCount;
+  }
+
+  private _toEntity(booking: BookingDocument): BookingEntity {
     const plain = booking.toObject();
 
     return {
