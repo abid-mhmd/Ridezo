@@ -25,6 +25,12 @@ import { SecurityModule } from '../../infrastructure/redis/security/security.mod
 import { SearchRidesUseCase } from './application/use-cases/search-rides.use-case';
 import { SEARCH_RIDES_USE_CASE } from './application/interfaces/search-rides.use-case.interface';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { START_RIDE_USE_CASE } from './application/interfaces/start-ride.use-case.interface';
+import { StartRideUseCase } from './application/use-cases/start-ride.use-case';
+import { COMPLETE_RIDE_USE_CASE } from './application/interfaces/complete-ride.use-case.interface';
+import { CompleteRideUseCase } from './application/use-cases/complete-ride.use-case';
+import { GET_ACTIVE_TRIP_USE_CASE } from './application/interfaces/get-active-trip.use-case.interface';
+import { GetActiveTripUseCase } from './application/use-cases/get-active-trip.use-case';
 
 @Module({
   imports: [
@@ -69,6 +75,18 @@ import { NotificationsModule } from '../notifications/notifications.module';
     {
       provide: SEARCH_RIDES_USE_CASE,
       useClass: SearchRidesUseCase,
+    },
+    {
+      provide: START_RIDE_USE_CASE,
+      useClass: StartRideUseCase,
+    },
+    {
+      provide: COMPLETE_RIDE_USE_CASE,
+      useClass: CompleteRideUseCase,
+    },
+    {
+      provide: GET_ACTIVE_TRIP_USE_CASE,
+      useClass: GetActiveTripUseCase,
     },
   ],
   exports: [RIDE_REPOSITORY],

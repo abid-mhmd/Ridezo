@@ -28,26 +28,43 @@ import type { RideResponseDto } from './dto/ride-response.dto';
 import { CreateRideDto } from '../application/dto/create-ride.dto';
 import { UpdateRideDto } from '../application/dto/update-ride.dto';
 import { GetMyRidesQueryDto } from '../application/dto/get-my-rides-query.dto';
+import { SearchRidesDto } from '../application/dto/search-rides.dto';
 import {
   CREATE_RIDE_USE_CASE,
-  ICreateRideUseCase,
+  type ICreateRideUseCase,
 } from '../application/interfaces/create-ride.use-case.interface';
 import {
   GET_MY_RIDES_USE_CASE,
-  IGetMyRidesUseCase,
+  type IGetMyRidesUseCase,
 } from '../application/interfaces/get-my-rides.use-case.interface';
 import {
   GET_RIDE_DETAILS_USE_CASE,
-  IGetRideDetailsUseCase,
+  type IGetRideDetailsUseCase,
 } from '../application/interfaces/get-ride-details.use-case';
 import {
   UPDATE_RIDE_USE_CASE,
-  IUpdateRideUseCase,
+  type IUpdateRideUseCase,
 } from '../application/interfaces/update-ride.use-case.interface';
 import {
   CANCEL_RIDE_USE_CASE,
-  ICancelRideUseCase,
+  type ICancelRideUseCase,
 } from '../application/interfaces/cancel-ride.use-case';
+import {
+  SEARCH_RIDES_USE_CASE,
+  type ISearchRidesUseCase,
+} from '../application/interfaces/search-rides.use-case.interface';
+import {
+  START_RIDE_USE_CASE,
+  type IStartRideUseCase,
+} from '../application/interfaces/start-ride.use-case.interface';
+import {
+  COMPLETE_RIDE_USE_CASE,
+  type ICompleteRideUseCase,
+} from '../application/interfaces/complete-ride.use-case.interface';
+import {
+  GET_ACTIVE_TRIP_USE_CASE,
+  type IGetActiveTripUseCase,
+} from '../application/interfaces/get-active-trip.use-case.interface';
 import {
   DriverNotFoundError,
   DriverAccountInactiveError,
@@ -70,12 +87,16 @@ import {
   RideNotFoundOrNotOwnedError,
   RideCannotBeCancelledError,
 } from '../application/use-cases/cancel-ride.use-case';
-import { SearchRidesDto } from '../application/dto/search-rides.dto';
-import {
-  SEARCH_RIDES_USE_CASE,
-  ISearchRidesUseCase,
-} from '../application/interfaces/search-rides.use-case.interface';
 import { InvalidRideSearchError } from '../application/use-cases/search-rides.use-case';
+import {
+  StartRideNotFoundOrNotOwnedError,
+  RideCannotBeStartedError,
+} from '../application/use-cases/start-ride.use-case';
+import {
+  CompleteRideNotFoundOrNotOwnedError,
+  RideCannotBeCompletedError,
+} from '../application/use-cases/complete-ride.use-case';
+import { ActiveTripAccessDeniedError } from '../application/use-cases/get-active-trip.use-case';
 
 @Controller()
 @UseGuards(JwtAuthGuard)
@@ -98,6 +119,15 @@ export class RidesController {
 
     @Inject(SEARCH_RIDES_USE_CASE)
     private readonly _searchRidesUseCase: ISearchRidesUseCase,
+
+    @Inject(START_RIDE_USE_CASE)
+    private readonly _startRideUseCase: IStartRideUseCase,
+
+    @Inject(COMPLETE_RIDE_USE_CASE)
+    private readonly _completeRideUseCase: ICompleteRideUseCase,
+
+    @Inject(GET_ACTIVE_TRIP_USE_CASE)
+    private readonly _getActiveTripUseCase: IGetActiveTripUseCase,
   ) {}
 
   @Post(RIDE_ENDPOINTS.ROOT)
@@ -194,6 +224,38 @@ export class RidesController {
     }
   }
 
+  @Get(RIDE_ENDPOINTS.ACTIVE)
+  async getActiveTrip(
+    @Param('rideId') rideId: string,
+    @Req() request: Request & { user: AccessTokenPayload },
+  ) {
+    try {
+      const snapshot = await this._getActiveTripUseCase.execute(
+        request.user.sub,
+        rideId,
+      );
+
+      return ApiResponseHelper.success(
+        {
+          ride: RideMapper.toResponse(snapshot.ride),
+          viewerRole: snapshot.viewerRole,
+          liveLocation: snapshot.liveLocation,
+          myBooking: snapshot.myBooking,
+          passengers: snapshot.passengers,
+        },
+        RIDE_MESSAGES.ACTIVE_RETRIEVED,
+      );
+    } catch (error) {
+      if (error instanceof GetRideNotFoundError) {
+        throw new NotFoundException(error.message);
+      }
+      if (error instanceof ActiveTripAccessDeniedError) {
+        throw new ForbiddenException(error.message);
+      }
+      throw error;
+    }
+  }
+
   @Get(RIDE_ENDPOINTS.BY_ID)
   async getRideDetails(
     @Param('rideId') rideId: string,
@@ -214,7 +276,80 @@ export class RidesController {
     }
   }
 
-  // Update ride
+  @Patch(RIDE_ENDPOINTS.START)
+  async startRide(
+    @Param('rideId') rideId: string,
+    @Req() request: Request & { user: AccessTokenPayload },
+  ): Promise<ApiResponse<RideResponseDto>> {
+    try {
+      const ride = await this._startRideUseCase.execute(
+        request.user.sub,
+        rideId,
+      );
+
+      return ApiResponseHelper.success(
+        RideMapper.toResponse(ride),
+        RIDE_MESSAGES.STARTED,
+      );
+    } catch (error) {
+      if (error instanceof StartRideNotFoundOrNotOwnedError) {
+        throw new NotFoundException(error.message);
+      }
+      if (error instanceof RideCannotBeStartedError) {
+        throw new ConflictException(error.message);
+      }
+      throw error;
+    }
+  }
+
+  @Patch(RIDE_ENDPOINTS.COMPLETE)
+  async completeRide(
+    @Param('rideId') rideId: string,
+    @Req() request: Request & { user: AccessTokenPayload },
+  ): Promise<ApiResponse<RideResponseDto>> {
+    try {
+      const ride = await this._completeRideUseCase.execute(
+        request.user.sub,
+        rideId,
+      );
+
+      return ApiResponseHelper.success(
+        RideMapper.toResponse(ride),
+        RIDE_MESSAGES.COMPLETED,
+      );
+    } catch (error) {
+      if (error instanceof CompleteRideNotFoundOrNotOwnedError) {
+        throw new NotFoundException(error.message);
+      }
+      if (error instanceof RideCannotBeCompletedError) {
+        throw new ConflictException(error.message);
+      }
+      throw error;
+    }
+  }
+
+  @Patch(RIDE_ENDPOINTS.CANCEL)
+  async cancelRide(
+    @Param('rideId') rideId: string,
+    @Req() request: Request & { user: AccessTokenPayload },
+  ): Promise<ApiResponse<null>> {
+    try {
+      await this._cancelRideUseCase.execute(request.user.sub, rideId);
+
+      return ApiResponseHelper.success(null, RIDE_MESSAGES.CANCELLED);
+    } catch (error) {
+      if (error instanceof RideNotFoundOrNotOwnedError) {
+        throw new NotFoundException(error.message);
+      }
+
+      if (error instanceof RideCannotBeCancelledError) {
+        throw new ConflictException(error.message);
+      }
+
+      throw error;
+    }
+  }
+
   @Patch(RIDE_ENDPOINTS.BY_ID)
   async updateRide(
     @Param('rideId') rideId: string,
@@ -246,29 +381,6 @@ export class RidesController {
         error instanceof UpdateInvalidRideLocationsError
       ) {
         throw new BadRequestException(error.message);
-      }
-
-      throw error;
-    }
-  }
-
-  // Cancel ride
-  @Patch(RIDE_ENDPOINTS.CANCEL)
-  async cancelRide(
-    @Param('rideId') rideId: string,
-    @Req() request: Request & { user: AccessTokenPayload },
-  ): Promise<ApiResponse<null>> {
-    try {
-      await this._cancelRideUseCase.execute(request.user.sub, rideId);
-
-      return ApiResponseHelper.success(null, RIDE_MESSAGES.CANCELLED);
-    } catch (error) {
-      if (error instanceof RideNotFoundOrNotOwnedError) {
-        throw new NotFoundException(error.message);
-      }
-
-      if (error instanceof RideCannotBeCancelledError) {
-        throw new ConflictException(error.message);
       }
 
       throw error;
