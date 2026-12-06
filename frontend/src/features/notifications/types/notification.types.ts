@@ -1,6 +1,9 @@
 export type NotificationCategory =
   'booking' | 'ride' | 'message' | 'account' | 'safety' | 'payment' | 'system';
 
+export type NotificationDeliveryStatus =
+  'pending' | 'delivered' | 'retrying' | 'failed';
+
 export type NotificationFilterTab = 'all' | 'unread' | NotificationCategory;
 
 export interface NotificationMetadata {
@@ -25,7 +28,7 @@ export interface NotificationItem {
   isRead: boolean;
   readAt: string | null;
   channel: string;
-  deliveryStatus: string;
+  deliveryStatus: NotificationDeliveryStatus;
   attempts: number;
   createdAt: string;
 }
