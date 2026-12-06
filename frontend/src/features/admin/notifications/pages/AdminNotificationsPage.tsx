@@ -25,6 +25,10 @@ import {
   type AdminNotificationCounts,
 } from '../api/admin-notifications.api';
 
+interface AdminNotificationsPageProps {
+  accessToken: string;
+}
+
 type LogTab = 'all' | 'unread' | 'failed' | 'retrying' | 'delivered';
 
 const INITIAL_COUNTS: AdminNotificationCounts = {
@@ -43,7 +47,9 @@ const STATUS_BADGE: Record<NotificationDeliveryStatus, string> = {
   failed: 'border-rose-500/30 bg-rose-500/10 text-rose-300',
 };
 
-export default function AdminNotificationsPage() {
+export default function AdminNotificationsPage({
+  accessToken,
+}: AdminNotificationsPageProps) {
   const [activeTab, setActiveTab] = useState<LogTab>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [search, setSearch] = useState('');
@@ -74,7 +80,7 @@ export default function AdminNotificationsPage() {
             ? activeTab
             : undefined;
 
-        const res = await getAdminNotifications({
+        const res = await getAdminNotifications(accessToken, {
           page: 1,
           limit: 25,
           search: search.trim() || undefined,
@@ -108,7 +114,7 @@ export default function AdminNotificationsPage() {
     return () => {
       isCancelled = true;
     };
-  }, [activeTab, categoryFilter, search, refreshTick]);
+  }, [accessToken, activeTab, categoryFilter, search, refreshTick]);
 
   const handleBroadcast = async (e: FormEvent) => {
     e.preventDefault();
@@ -117,7 +123,7 @@ export default function AdminNotificationsPage() {
     setIsSending(true);
     setFeedback(null);
     try {
-      const res = await sendAdminAnnouncement({
+      const res = await sendAdminAnnouncement(accessToken, {
         title: title.trim(),
         body: body.trim(),
         category,

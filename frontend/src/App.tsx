@@ -48,6 +48,7 @@ import RecurringRideDetailsPage from './features/recurring-rides/pages/Recurring
 import AdminRecurringRidesPage from './features/admin/recurring-rides/pages/AdminRecurringRidesPage';
 import MessagesPage from './features/chat/pages/MessagePage';
 import NotificationsPage from './features/notifications/pages/NotificationsPage';
+import AdminNotificationsPage from './features/admin/notifications/pages/AdminNotificationsPage';
 
 function GoogleCallbackHandler({
   onLoginSuccess,
@@ -323,6 +324,12 @@ function App() {
               path="recurring-rides"
               element={
                 <AdminRecurringRidesPage accessToken={adminAccessToken!} />
+              }
+            />
+            <Route
+              path="notifications"
+              element={
+                <AdminNotificationsPage accessToken={adminAccessToken!} />
               }
             />
           </Route>
