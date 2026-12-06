@@ -1,4 +1,5 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { Types } from 'mongoose';
 
 import {
   USER_REPOSITORY,
@@ -36,21 +37,20 @@ export class SendAnnouncementUseCase implements ISendAnnouncementUseCase {
     let recipientIds: string[] = [];
 
     if (dto.recipientId?.trim()) {
-      recipientIds = [dto.recipientId.trim()];
-    } else if (
-      typeof (this._userRepository as { findAll?: unknown }).findAll ===
-      'function'
-    ) {
-      const repo = this._userRepository as unknown as {
-        findAll: (q: { page: number; limit: number }) => Promise<unknown>;
-      };
-      const raw = await repo.findAll({ page: 1, limit: 500 });
-      const list = Array.isArray(raw)
-        ? raw
-        : ((raw as { users?: { id?: string; _id?: { toString(): string } }[] })
-            ?.users ?? []);
-      recipientIds = list
-        .map((u) => u.id ?? u._id?.toString() ?? '')
+      const targetId = dto.recipientId.trim();
+      if (!Types.ObjectId.isValid(targetId)) {
+        throw new BadRequestException('Invalid recipient user ID.');
+      }
+      recipientIds = [targetId];
+    } else {
+      const { users } = await this._userRepository.listUsers({
+        page: 1,
+        limit: 500,
+      });
+
+      recipientIds = users
+        .filter((u) => u.role !== 'admin' && u.accountStatus === 'active')
+        .map((u) => u.id)
         .filter(Boolean);
     }
 
