@@ -17,15 +17,24 @@ import { BookingStatus } from '../../domain/enums/booking.enums';
 import type { BookingEntity } from '../../domain/entities/booking.entity';
 import type { RespondBookingRequestDto } from '../dto/respond-booking-request.dto';
 import type { IRespondToBookingRequestUseCase } from '../interfaces/respond-to-booking-request.use-case.interface';
+import {
+  CREATE_NOTIFICATION_USE_CASE,
+  type ICreateNotificationUseCase,
+} from '../../../notifications/application/interfaces/create-notification.use-case.interface';
+import {
+  NotificationCategory,
+  NotificationType,
+} from '../../../notifications/domain/enums/notificaiton.enums';
 
 @Injectable()
 export class RespondToBookingRequestUseCase implements IRespondToBookingRequestUseCase {
   constructor(
     @Inject(BOOKING_REPOSITORY)
     private readonly bookingRepository: IBookingRepository,
-
     @Inject(RIDE_REPOSITORY)
     private readonly rideRepository: IRideRepository,
+    @Inject(CREATE_NOTIFICATION_USE_CASE)
+    private readonly _createNotificationUseCase: ICreateNotificationUseCase,
   ) {}
 
   async execute(
@@ -81,6 +90,31 @@ export class RespondToBookingRequestUseCase implements IRespondToBookingRequestU
         booking.seatsRequested,
       );
     }
+    const isAccepted = dto.decision === 'accepted';
+    const routeLabel = `${booking.rideSnapshot.origin.name.split(',')[0]} → ${booking.rideSnapshot.destination.name.split(',')[0]}`;
+
+    void this._createNotificationUseCase
+      .execute({
+        recipientId: booking.passengerId,
+        actorId: driverId,
+        category: NotificationCategory.BOOKING,
+        type: isAccepted
+          ? NotificationType.BOOKING_ACCEPTED
+          : NotificationType.BOOKING_REJECTED,
+        title: isAccepted
+          ? 'Booking Request Accepted'
+          : 'Booking Request Declined',
+        body: isAccepted
+          ? `Your request for ${booking.seatsRequested} seat${booking.seatsRequested > 1 ? 's' : ''} on ${routeLabel} has been accepted.`
+          : `Your booking request for ${routeLabel} was declined.${updated.rejectionReason ? ` Reason: ${updated.rejectionReason}` : ''}`,
+        metadata: {
+          rideId: booking.rideId,
+          bookingId: booking.id,
+          routeLabel,
+          actionUrl: `/bookings/${booking.id}`,
+        },
+      })
+      .catch(() => undefined);
 
     return updated;
   }

@@ -6,6 +6,7 @@ import {
   Ban,
   CarFront,
   CheckCircle2,
+  MessageSquare,
   Clock,
   Edit3,
   Eye,
@@ -21,6 +22,7 @@ import { cancelRide, getRideDetails } from '../api/ride.api';
 import { getDriverBookingRequests } from '../../bookings/api/booking.api';
 import type { Ride } from '../types/ride.types';
 import type { Booking } from '../../bookings/types/booking-types';
+import { useStartConversation } from '../../chat/hooks/useStartConversation';
 
 function extractBookings(payload: unknown): Booking[] {
   if (Array.isArray(payload)) return payload as Booking[];
@@ -94,6 +96,7 @@ export default function DriverRideDetailsPage() {
   const [error, setError] = useState('');
   const [actionError, setActionError] = useState('');
   const [isCancelling, setIsCancelling] = useState(false);
+  const { startConversation, openingKey, chatError } = useStartConversation();
 
   useEffect(() => {
     let isMounted = true;
@@ -243,9 +246,9 @@ export default function DriverRideDetailsPage() {
         </span>
       </div>
 
-      {actionError && (
+      {(actionError || chatError) && (
         <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-3.5 text-xs text-red-300">
-          {actionError}
+          {actionError || chatError}
         </div>
       )}
 
@@ -459,6 +462,21 @@ export default function DriverRideDetailsPage() {
                         >
                           <Eye size={12} />
                           View Booking
+                        </button>
+                        <button
+                          type="button"
+                          disabled={openingKey === booking.id}
+                          onClick={() =>
+                            void startConversation({
+                              rideId: ride.id,
+                              participantId: booking.passengerId,
+                              key: booking.id,
+                            })
+                          }
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#8b78ff]/35 bg-[#8b78ff]/15 px-2.5 py-1.5 text-[11px] font-semibold text-[#c7bfff] transition hover:bg-[#8b78ff]/25 disabled:opacity-50"
+                        >
+                          <MessageSquare size={12} />
+                          {openingKey === booking.id ? 'Opening...' : 'Message'}
                         </button>
                       </div>
                     </div>

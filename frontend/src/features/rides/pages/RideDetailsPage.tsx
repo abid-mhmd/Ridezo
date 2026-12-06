@@ -36,6 +36,7 @@ import type {
   BookingPassengerDetail,
   PassengerGender,
 } from '../../bookings/types/booking-types';
+import { useStartConversation } from '../../chat/hooks/useStartConversation';
 
 const formatDepartureTime = (value: string) =>
   new Date(value).toLocaleString('en-IN', {
@@ -95,6 +96,8 @@ export default function RideDetailsPage() {
   const [error, setError] = useState('');
   const [isBooking, setIsBooking] = useState(false);
   const [bookingError, setBookingError] = useState('');
+  const [currentUserId, setCurrentUserId] = useState('');
+  const { startConversation, openingKey, chatError } = useStartConversation();
 
   useEffect(() => {
     let isMounted = true;
@@ -127,6 +130,7 @@ export default function RideDetailsPage() {
             : '';
 
         setRide(rideData);
+        setCurrentUserId(profile?.id ?? '');
         setSelfDefaults({
           name: profile
             ? `${profile.firstName} ${profile.lastName}`.trim()
@@ -515,14 +519,19 @@ export default function RideDetailsPage() {
                 ) : null}
               </div>
 
-              <button
-                type="button"
-                className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-[#30394b] bg-[#161b27] px-3.5 py-2 text-[11px] font-semibold text-white transition hover:bg-[#202838]"
-              >
-                <MessageSquare size={13} className="text-[#8b78ff]" />
-                Message Driver
-              </button>
+              {currentUserId !== ride.driverId && (
+                <button
+                  type="button"
+                  disabled={openingKey === ride.id}
+                  onClick={() => void startConversation({ rideId: ride.id })}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-[#30394b] bg-[#161b27] px-3.5 py-2 text-[11px] font-semibold text-white transition hover:bg-[#202838] disabled:opacity-50"
+                >
+                  <MessageSquare size={13} className="text-[#8b78ff]" />
+                  {openingKey === ride.id ? 'Opening...' : 'Message Driver'}
+                </button>
+              )}
             </div>
+            {chatError && <p className="text-xs text-red-400">{chatError}</p>}
           </section>
 
           {/* Co-Passengers Safety Breakdown */}

@@ -9,6 +9,7 @@ import {
   FiNavigation,
   FiRepeat,
 } from 'react-icons/fi';
+import { Bell } from 'lucide-react';
 
 interface AdminSidebarProps {
   isMobileOpen: boolean;
@@ -41,6 +42,11 @@ const navigationItems = [
     label: 'Vehicles',
     path: '/admin/vehicles',
     icon: <FiTruck size={17} className="shrink-0" />,
+  },
+  {
+    label: 'Notifications',
+    path: '/admin/notifications',
+    icon: <Bell size={17} className="shrink-0" />,
   },
 ];
 

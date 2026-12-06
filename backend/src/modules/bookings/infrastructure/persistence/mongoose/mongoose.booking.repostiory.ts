@@ -286,6 +286,16 @@ export class MongooseBookingRepository
     return summary;
   }
 
+  async findByRideId(rideId: string): Promise<BookingEntity[]> {
+    if (!Types.ObjectId.isValid(rideId)) {
+      return [];
+    }
+    const docs = await this.model
+      .find({ rideId: new Types.ObjectId(rideId) })
+      .exec();
+    return docs.map((doc) => this.toEntity(doc));
+  }
+
   private toEntity(booking: BookingDocument): BookingEntity {
     const plain = booking.toObject();
 

@@ -65,4 +65,18 @@ export const API_ENDPOINTS = {
     CANCEL_SUBSCRIPTION: (subId: string) =>
       `/recurring-rides/subscriptions/${subId}/cancel`,
   },
+  NOTIFICATIONS: {
+    BASE: '/notifications',
+    UNREAD_COUNT: '/notifications/unread-count',
+    MARK_ALL_READ: '/notifications/read-all',
+    MARK_READ: (notificationId: string) =>
+      `/notifications/${notificationId}/read`,
+  },
+  CHAT: {
+    CONVERSATIONS: '/chat/conversations',
+    CONVERSATION_MESSAGES: (conversationId: string) =>
+      `/chat/conversations/${conversationId}/messages`,
+    MARK_READ: (conversationId: string) =>
+      `/chat/conversations/${conversationId}/read`,
+  },
 } as const;

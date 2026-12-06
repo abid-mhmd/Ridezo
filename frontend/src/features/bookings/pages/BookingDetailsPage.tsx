@@ -8,6 +8,7 @@ import {
 import {
   ArrowLeft,
   Ban,
+  MessageSquare,
   CarFront,
   CheckCircle2,
   Clock3,
@@ -26,6 +27,7 @@ import {
 import LoadingState from '../../../components/LoadingState';
 import { cancelBooking, getBookingById } from '../api/booking.api';
 import type { Booking, BookingStatus } from '../types/booking-types';
+import { useStartConversation } from '../../chat/hooks/useStartConversation';
 
 type BookingWithOptionalId = Booking & { _id?: string };
 
@@ -102,6 +104,7 @@ export default function BookingDetailsPage() {
   const [searchParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
+  const { startConversation, openingKey, chatError } = useStartConversation();
 
   const isDriverView = searchParams.get('role') === 'driver';
   const stateBooking = (
@@ -320,6 +323,25 @@ export default function BookingDetailsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#252e3e] bg-[#111722] p-5">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              disabled={openingKey === booking.id}
+              onClick={() =>
+                void startConversation({
+                  rideId: booking.rideId,
+                  participantId: isDriverView ? booking.passengerId : undefined,
+                  key: booking.id,
+                })
+              }
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#8b78ff]/40 bg-[#8b78ff]/15 px-3.5 py-2 text-xs font-semibold text-[#c7bfff] transition hover:bg-[#8b78ff]/25 disabled:opacity-50"
+            >
+              <MessageSquare size={13} />
+              {openingKey === booking.id
+                ? 'Opening...'
+                : isDriverView
+                  ? 'Message Passenger'
+                  : 'Message Driver'}
+            </button>
             <h1 className="text-xl font-bold sm:text-2xl">
               {booking.rideSnapshot.origin.name} →{' '}
               {booking.rideSnapshot.destination.name}
@@ -355,6 +377,11 @@ export default function BookingDetailsPage() {
       {actionError && (
         <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-3.5 text-xs text-red-300">
           {actionError}
+        </div>
+      )}
+      {chatError && (
+        <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-3.5 text-xs text-red-300">
+          {chatError}
         </div>
       )}
 

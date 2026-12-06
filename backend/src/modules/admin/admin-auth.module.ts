@@ -43,6 +43,14 @@ import { REVIEW_USER_IDENTITY_USE_CASE } from './application/interfaces/review-u
 import { ReviewUserIdentityUseCase } from './application/use-cases/review-user-identity.use-case';
 import { RecurringRidesModule } from '../recurring-rides/recurring-rides.module';
 import { AdminRecurringRidesController } from './presentation/admin-recurring-rides.controller';
+import { NotificationsModule } from '../notifications/notifications.module';
+import { AdminNotificationsController } from './presentation/admin-notifications.controller';
+import {
+  ADMIN_LIST_NOTIFICATIONS_USE_CASE,
+  SEND_ANNOUNCEMENT_USE_CASE,
+} from '../notifications/application/interfaces/admin-notifications.use-case.interface';
+import { AdminListNotificationsUseCase } from '../notifications/application/use-cases/admin-list-notifications.use-case';
+import { SendAnnouncementUseCase } from '../notifications/application/use-cases/send-announcement.use-case';
 
 @Module({
   imports: [
@@ -53,6 +61,7 @@ import { AdminRecurringRidesController } from './presentation/admin-recurring-ri
     VehiclesModule,
     SecurityModule,
     RecurringRidesModule,
+    NotificationsModule,
   ],
   controllers: [
     AdminAuthController,
@@ -61,6 +70,7 @@ import { AdminRecurringRidesController } from './presentation/admin-recurring-ri
     AdminBookingsController,
     AdminVehiclesController,
     AdminRecurringRidesController,
+    AdminNotificationsController,
   ],
   providers: [
     {
@@ -123,6 +133,14 @@ import { AdminRecurringRidesController } from './presentation/admin-recurring-ri
     {
       provide: REVIEW_USER_IDENTITY_USE_CASE,
       useClass: ReviewUserIdentityUseCase,
+    },
+    {
+      provide: ADMIN_LIST_NOTIFICATIONS_USE_CASE,
+      useClass: AdminListNotificationsUseCase,
+    },
+    {
+      provide: SEND_ANNOUNCEMENT_USE_CASE,
+      useClass: SendAnnouncementUseCase,
     },
   ],
 })

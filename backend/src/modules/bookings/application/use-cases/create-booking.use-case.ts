@@ -22,6 +22,14 @@ import {
   type IVehiclePhotoStorage,
 } from '../../../vehicles/application/ports/vehicle-photo-storage';
 import { Money } from '../../../../common/domain/value-objects/money.vo';
+import {
+  CREATE_NOTIFICATION_USE_CASE,
+  type ICreateNotificationUseCase,
+} from '../../../notifications/application/interfaces/create-notification.use-case.interface';
+import {
+  NotificationCategory,
+  NotificationType,
+} from '../../../notifications/domain/enums/notificaiton.enums';
 
 export class RideNotFoundError extends Error {
   constructor() {
@@ -77,15 +85,14 @@ export class CreateBookingUseCase implements ICreateBookingUseCase {
   constructor(
     @Inject(BOOKING_REPOSITORY)
     private readonly bookingRepository: IBookingRepository,
-
     @Inject(RIDE_REPOSITORY)
     private readonly rideRepository: IRideRepository,
-
     @Inject(PROFILE_PHOTO_STORAGE)
     private readonly profilePhotoStorage: IProfilePhotoStorage,
-
     @Inject(VEHICLE_PHOTO_STORAGE)
     private readonly vehiclePhotoStorage: IVehiclePhotoStorage,
+    @Inject(CREATE_NOTIFICATION_USE_CASE)
+    private readonly createNotificationUseCase: ICreateNotificationUseCase,
   ) {}
 
   private extractObjectKey(value: string): string {
@@ -214,6 +221,24 @@ export class CreateBookingUseCase implements ICreateBookingUseCase {
     let booking: BookingEntity;
     try {
       booking = await this.bookingRepository.create(bookingData);
+      const routeLabel = `${ride.origin.name.split(',')[0]} → ${ride.destination.name.split(',')[0]}`;
+
+      void this.createNotificationUseCase
+        .execute({
+          recipientId: ride.driverId,
+          actorId: passengerId,
+          category: NotificationCategory.BOOKING,
+          type: NotificationType.BOOKING_REQUESTED,
+          title: 'New Booking Request',
+          body: `A passenger requested ${dto.seatsRequested} seat${dto.seatsRequested > 1 ? 's' : ''} for your ride (${routeLabel}).`,
+          metadata: {
+            rideId: ride.id,
+            bookingId: booking.id,
+            routeLabel,
+            actionUrl: `/rides/${ride.id}/requests?tab=pending`,
+          },
+        })
+        .catch(() => undefined);
     } catch (error) {
       await this.rideRepository.releaseSeats(ride.id, dto.seatsRequested);
       throw error;

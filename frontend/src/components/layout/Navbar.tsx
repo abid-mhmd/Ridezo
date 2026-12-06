@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 
 import {
   Menu,
@@ -11,6 +11,8 @@ import {
   UserRound,
   LogOut,
 } from 'lucide-react';
+
+import { useRealtime } from '../../context/realtime-context';
 
 const navigationItems = [
   { label: 'Home', to: '/dashboard' },
@@ -26,6 +28,10 @@ interface NavbarProps {
   onLogout: () => Promise<void>;
 }
 
+function formatBadgeCount(count: number): string {
+  return count > 99 ? '99+' : String(count);
+}
+
 export default function Navbar({
   userName = 'Traveller',
   profilePhoto,
@@ -36,6 +42,13 @@ export default function Navbar({
 
   const profileMenuRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const { unreadMessageCount, unreadNotificationCount, disconnectRealtime } =
+    useRealtime();
+
+  const isMessagesActive = location.pathname.startsWith('/messages');
+  const isNotificationsActive = location.pathname.startsWith('/notifications');
 
   // Close profile dropdown when clicking outside or pressing Escape.
   useEffect(() => {
@@ -71,6 +84,7 @@ export default function Navbar({
 
   const handleLogoutClick = async () => {
     setIsProfileMenuOpen(false);
+    disconnectRealtime();
     await onLogout();
   };
 
@@ -95,7 +109,7 @@ export default function Navbar({
         >
           {navigationItems.map((item) => (
             <NavLink
-              key={item.to}
+              key={item.label}
               to={item.to}
               className={({ isActive }) =>
                 [
@@ -121,21 +135,50 @@ export default function Navbar({
             <span>AI Copilot</span>
           </button>
 
+          {/* Messages */}
           <button
             type="button"
-            aria-label="Messages"
-            className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-[#252e3e] bg-[#111722] text-[#929bad] transition hover:border-[#30394b] hover:text-white"
+            onClick={() => navigate('/messages')}
+            aria-label={
+              unreadMessageCount > 0
+                ? `Messages (${unreadMessageCount} unread)`
+                : 'Messages'
+            }
+            className={`relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border transition ${
+              isMessagesActive
+                ? 'border-[#8b78ff]/50 bg-[#8b78ff]/15 text-[#b6a8ff]'
+                : 'border-[#252e3e] bg-[#111722] text-[#929bad] hover:border-[#30394b] hover:text-white'
+            }`}
           >
             <MessageSquare size={16} />
+            {unreadMessageCount > 0 && (
+              <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-fuchsia-500 px-1 text-[10px] font-bold leading-none text-white shadow">
+                {formatBadgeCount(unreadMessageCount)}
+              </span>
+            )}
           </button>
 
+          {/* Notifications */}
           <button
             type="button"
-            aria-label="Notifications"
-            className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-[#252e3e] bg-[#111722] text-[#929bad] transition hover:border-[#30394b] hover:text-white"
+            onClick={() => navigate('/notifications')}
+            aria-label={
+              unreadNotificationCount > 0
+                ? `Notifications (${unreadNotificationCount} unread)`
+                : 'Notifications'
+            }
+            className={`relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border transition ${
+              isNotificationsActive
+                ? 'border-[#8b78ff]/50 bg-[#8b78ff]/15 text-[#b6a8ff]'
+                : 'border-[#252e3e] bg-[#111722] text-[#929bad] hover:border-[#30394b] hover:text-white'
+            }`}
           >
             <Bell size={16} />
-            <span className="absolute right-2.5 top-2.5 h-1.5 w-1.5 rounded-full bg-[#36e0c0]" />
+            {unreadNotificationCount > 0 && (
+              <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#36e0c0] px-1 text-[10px] font-bold leading-none text-[#080b12] shadow">
+                {formatBadgeCount(unreadNotificationCount)}
+              </span>
+            )}
           </button>
 
           {/* Profile dropdown */}
@@ -146,7 +189,7 @@ export default function Navbar({
               aria-label="Account menu"
               aria-expanded={isProfileMenuOpen}
               aria-haspopup="menu"
-              className="flex items-center gap-2 rounded-full border border-[#252e3e] bg-[#111722] py-1 pl-1.5 pr-2.5 transition hover:border-[#8b78ff]/50"
+              className="flex cursor-pointer items-center gap-2 rounded-full border border-[#252e3e] bg-[#111722] py-1 pl-1.5 pr-2.5 transition hover:border-[#8b78ff]/50"
             >
               {profilePhoto ? (
                 <img
@@ -192,7 +235,7 @@ export default function Navbar({
                   type="button"
                   role="menuitem"
                   onClick={handleProfileClick}
-                  className="flex w-full items-center gap-3 px-4 py-3 text-left text-xs text-[#c7cddd] transition hover:bg-[#1b2230] hover:text-white"
+                  className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left text-xs text-[#c7cddd] transition hover:bg-[#1b2230] hover:text-white"
                 >
                   <UserRound size={16} className="text-[#b6a8ff]" />
                   My Profile
@@ -202,8 +245,8 @@ export default function Navbar({
                 <button
                   type="button"
                   role="menuitem"
-                  onClick={handleLogoutClick}
-                  className="flex w-full items-center gap-3 border-t border-[#252e3e] px-4 py-3 text-left text-xs text-red-400 transition hover:bg-red-500/10"
+                  onClick={() => void handleLogoutClick()}
+                  className="flex w-full cursor-pointer items-center gap-3 border-t border-[#252e3e] px-4 py-3 text-left text-xs text-red-400 transition hover:bg-red-500/10"
                 >
                   <LogOut size={16} />
                   Logout
@@ -223,7 +266,7 @@ export default function Navbar({
           <div className="flex flex-col gap-1">
             {navigationItems.map((item) => (
               <NavLink
-                key={item.to}
+                key={item.label}
                 to={item.to}
                 onClick={() => setIsMobileMenuOpen(false)}
                 className={({ isActive }) =>
