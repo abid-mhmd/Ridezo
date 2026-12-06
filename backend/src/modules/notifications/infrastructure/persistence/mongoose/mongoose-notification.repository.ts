@@ -10,6 +10,8 @@ import {
   FindUserNotificationsParams,
   INotificationRepository,
   PaginatedNotificationsResult,
+  AdminFindNotificationsParams,
+  AdminNotificationsResult,
 } from '../../../domain/respositories/notification.repository';
 import { Notification, type NotificationDocument } from './notification.schema';
 import { Injectable } from '@nestjs/common';
@@ -123,6 +125,96 @@ export class MongooseNotificationRepository implements INotificationRepository {
       .exec();
     return doc ? this._toEntity(doc) : null;
   }
+  async findAll(
+    params: AdminFindNotificationsParams,
+  ): Promise<AdminNotificationsResult> {
+    const skip = (params.page - 1) * params.limit;
+    const filter: Record<string, unknown> = {};
+
+    if (params.category) {
+      filter.category = params.category;
+    }
+
+    if (params.deliveryStatus) {
+      filter.deliveryStatus = params.deliveryStatus;
+    }
+
+    if (params.unreadOnly) {
+      filter.isRead = false;
+    }
+
+    if (params.search?.trim()) {
+      const trimmed = params.search.trim();
+      const escaped = trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(escaped, 'i');
+      const orConditions: Record<string, unknown>[] = [
+        { title: regex },
+        { body: regex },
+      ];
+
+      if (Types.ObjectId.isValid(trimmed)) {
+        const oid = new Types.ObjectId(trimmed);
+        orConditions.push({ _id: oid }, { recipientId: oid });
+      }
+
+      filter.$or = orConditions;
+    }
+
+    const [
+      items,
+      total,
+      allTotal,
+      pending,
+      delivered,
+      retrying,
+      failed,
+      unread,
+    ] = await Promise.all([
+      this._notificationModel
+        .find(filter)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(params.limit)
+        .exec(),
+      this._notificationModel.countDocuments(filter).exec(),
+      this._notificationModel.countDocuments({}).exec(),
+      this._notificationModel
+        .countDocuments({
+          deliveryStatus: NotificationDeliveryStatus.PENDING,
+        })
+        .exec(),
+      this._notificationModel
+        .countDocuments({
+          deliveryStatus: NotificationDeliveryStatus.DELIVERED,
+        })
+        .exec(),
+      this._notificationModel
+        .countDocuments({
+          deliveryStatus: NotificationDeliveryStatus.RETRYING,
+        })
+        .exec(),
+      this._notificationModel
+        .countDocuments({
+          deliveryStatus: NotificationDeliveryStatus.FAILED,
+        })
+        .exec(),
+      this._notificationModel.countDocuments({ isRead: false }).exec(),
+    ]);
+
+    return {
+      items: items.map((doc) => this._toEntity(doc)),
+      total,
+      counts: {
+        total: allTotal,
+        pending,
+        delivered,
+        retrying,
+        failed,
+        unread,
+      },
+    };
+  }
+
   async markAllAsRead(recipientId: string, readAt: Date): Promise<number> {
     const result = await this._notificationModel
       .updateMany(

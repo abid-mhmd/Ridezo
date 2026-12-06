@@ -35,11 +35,38 @@ export interface PaginatedNotificationsResult {
   unreadCount: number;
   categoryCounts: Record<string, number>;
 }
+export interface AdminFindNotificationsParams {
+  page: number;
+  limit: number;
+  search?: string;
+  category?: NotificationCategory;
+  deliveryStatus?: NotificationDeliveryStatus;
+  unreadOnly?: boolean;
+}
+
+export interface AdminNotificationCounts {
+  total: number;
+  pending: number;
+  delivered: number;
+  retrying: number;
+  failed: number;
+  unread: number;
+}
+
+export interface AdminNotificationsResult {
+  items: NotificationEntity[];
+  total: number;
+  counts: AdminNotificationCounts;
+}
+
 export interface INotificationRepository {
   create(data: CreateNotificationData): Promise<NotificationEntity>;
   findByRecipient(
     params: FindUserNotificationsParams,
   ): Promise<PaginatedNotificationsResult>;
+  findAll(
+    params: AdminFindNotificationsParams,
+  ): Promise<AdminNotificationsResult>;
   countUnreadByRecipient(recipientId: string): Promise<number>;
   markAsRead(
     id: string,
