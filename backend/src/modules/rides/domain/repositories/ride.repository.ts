@@ -1,5 +1,6 @@
 import type { RideEntity } from '../entities/ride.entity';
 import type { RideStatus } from '../enums/ride.enums';
+import type { RideLiveLocation } from '../entities/ride.entity';
 
 export const RIDE_REPOSITORY = Symbol('RIDE_REPOSITORY');
 
@@ -105,4 +106,19 @@ export interface IRideRepository {
     >,
     fromDate?: Date,
   ): Promise<number>;
+
+  startRide(
+    rideId: string,
+    driverId: string,
+    startedAt: Date,
+  ): Promise<RideEntity | null>;
+  completeRide(
+    rideId: string,
+    driverId: string,
+    completedAt: Date,
+  ): Promise<RideEntity | null>;
+  updateLastKnownLocation(
+    rideId: string,
+    location: RideLiveLocation,
+  ): Promise<void>;
 }

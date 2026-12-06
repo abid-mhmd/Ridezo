@@ -9,7 +9,10 @@ import type {
   SearchRidesQuery,
   UpdateRideData,
 } from '../../../domain/repositories/ride.repository';
-import type { RideEntity } from '../../../domain/entities/ride.entity';
+import type {
+  RideEntity,
+  RideLiveLocation,
+} from '../../../domain/entities/ride.entity';
 import { Ride, type RideDocument } from './ride.schema';
 import { BaseMongooseRepository } from '../../../../../infrastructure/persistence/mongoose/base-mongoose.repository';
 import { RideStatus } from '../../../domain/enums/ride.enums';
@@ -50,7 +53,7 @@ export class MongooseRideRepository
       }),
     });
 
-    return this.toEntity(ride);
+    return this._toEntity(ride);
   }
 
   async findById(rideId: string): Promise<RideEntity | null> {
@@ -74,7 +77,7 @@ export class MongooseRideRepository
       })
       .exec();
 
-    return ride ? this.toEntity(ride) : null;
+    return ride ? this._toEntity(ride) : null;
   }
 
   async findByDriverId(
@@ -126,7 +129,7 @@ export class MongooseRideRepository
     ]);
 
     return {
-      rides: documents.map((ride) => this.toEntity(ride)),
+      rides: documents.map((ride) => this._toEntity(ride)),
       total,
     };
   }
@@ -179,7 +182,7 @@ export class MongooseRideRepository
     ]);
 
     return {
-      rides: rides.map((ride) => this.toEntity(ride)),
+      rides: rides.map((ride) => this._toEntity(ride)),
       total,
     };
   }
@@ -219,7 +222,7 @@ export class MongooseRideRepository
       )
       .exec();
 
-    return ride ? this.toEntity(ride) : null;
+    return ride ? this._toEntity(ride) : null;
   }
 
   async cancel(rideId: string, driverId: string): Promise<boolean> {
@@ -395,7 +398,7 @@ export class MongooseRideRepository
     ]);
 
     return {
-      rides: documents.map((ride) => this.toEntity(ride)),
+      rides: documents.map((ride) => this._toEntity(ride)),
       total,
     };
   }
@@ -476,7 +479,7 @@ export class MongooseRideRepository
       .sort({ departureTime: 1 })
       .exec();
 
-    return rides.map((ride) => this.toEntity(ride));
+    return rides.map((ride) => this._toEntity(ride));
   }
 
   async cancelFutureByRecurringRideId(
@@ -527,7 +530,76 @@ export class MongooseRideRepository
     return result.modifiedCount;
   }
 
-  private toEntity(ride: RideDocument): RideEntity {
+  async startRide(
+    rideId: string,
+    driverId: string,
+    startedAt: Date,
+  ): Promise<RideEntity | null> {
+    if (!Types.ObjectId.isValid(rideId) || !Types.ObjectId.isValid(driverId)) {
+      return null;
+    }
+    const updated = await this.model
+      .findByIdAndUpdate(
+        {
+          _id: new Types.ObjectId(rideId),
+          driverId: new Types.ObjectId(driverId),
+          status: { $in: [RideStatus.SCHEDULED, RideStatus.FULL] },
+        },
+        {
+          $set: {
+            status: RideStatus.STARTED,
+            startedAt,
+          },
+        },
+        { new: true },
+      )
+      .exec();
+    return updated ? this._toEntity(updated) : null;
+  }
+
+  async completeRide(
+    rideId: string,
+    driverId: string,
+    completedAt: Date,
+  ): Promise<RideEntity | null> {
+    if (!Types.ObjectId.isValid(rideId) || !Types.ObjectId.isValid(driverId)) {
+      return null;
+    }
+    const updated = await this.model
+      .findOneAndUpdate(
+        {
+          _id: new Types.ObjectId(rideId),
+          driverId: new Types.ObjectId(driverId),
+          status: RideStatus.STARTED,
+        },
+        {
+          $set: {
+            status: RideStatus.COMPLETED,
+            completedAt,
+          },
+        },
+        { new: true },
+      )
+      .exec();
+
+    return updated ? this._toEntity(updated) : null;
+  }
+
+  async updateLastKnownLocation(
+    rideId: string,
+    location: RideLiveLocation,
+  ): Promise<void> {
+    if (!Types.ObjectId.isValid(rideId)) return;
+
+    await this.model
+      .updateOne(
+        { _id: new Types.ObjectId(rideId), status: RideStatus.STARTED },
+        { $set: { lastKnownLocation: location } },
+      )
+      .exec();
+  }
+
+  private _toEntity(ride: RideDocument): RideEntity {
     const populatedDriver = ride.populated('driverId');
     const populatedVehicle = ride.populated('vehicleId');
 
@@ -595,6 +667,18 @@ export class MongooseRideRepository
       },
       pickupInstructions: ride.pickupInstructions,
       status: ride.status,
+      startedAt: ride.startedAt ?? null,
+      completedAt: ride.completedAt ?? null,
+      lastKnownLocation: ride.lastKnownLocation
+        ? {
+            lat: ride.lastKnownLocation.lat,
+            lng: ride.lastKnownLocation.lng,
+            speedKmh: ride.lastKnownLocation.speedKmh ?? null,
+            heading: ride.lastKnownLocation.heading ?? null,
+            accuracy: ride.lastKnownLocation.accuracy ?? null,
+            updatedAt: ride.lastKnownLocation.updatedAt,
+          }
+        : null,
       createdAt: ride.createdAt,
       updatedAt: ride.updatedAt,
     };
