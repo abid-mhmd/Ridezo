@@ -20,6 +20,8 @@ export enum NotificationType {
   RECURRING_SUBSCRIPTION_REQUESTED = 'recurring_subscription_requested',
   RECURRING_SUBSCRIPTION_APPROVED = 'recurring_subscription_approved',
   RECURRING_SUBSCRIPTION_REJECTED = 'recurring_subscription_rejected',
+  TRIP_STARTED = 'trip_started',
+  TRIP_COMPLETED = 'trip_completed',
 
   // Chat events
   NEW_MESSAGE = 'new_message',

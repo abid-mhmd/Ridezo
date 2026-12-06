@@ -89,6 +89,31 @@ export class RidePreferences {
 export const RidePreferencesSchema =
   SchemaFactory.createForClass(RidePreferences);
 
+@Schema({ _id: false })
+export class RideLiveLocationSchemaClass {
+  @Prop({ type: Number, required: true })
+  lat: number;
+
+  @Prop({ type: Number, required: true })
+  lng: number;
+
+  @Prop({ type: Number, default: null })
+  speedKmh?: number | null;
+
+  @Prop({ type: Number, default: null })
+  heading?: number | null;
+
+  @Prop({ type: Number, default: null })
+  accuracy?: number | null;
+
+  @Prop({ type: Date, required: true })
+  updatedAt: Date;
+}
+
+export const RideLiveLocationSchema = SchemaFactory.createForClass(
+  RideLiveLocationSchemaClass,
+);
+
 // Main Ride
 @Schema({ timestamps: true, versionKey: false })
 export class Ride {
@@ -187,6 +212,15 @@ export class Ride {
     default: RideStatus.SCHEDULED,
   })
   status: RideStatus;
+
+  @Prop({ type: Date, default: null })
+  startedAt?: Date | null;
+
+  @Prop({ type: Date, default: null })
+  completedAt?: Date | null;
+
+  @Prop({ type: RideLiveLocationSchema, default: null })
+  lastKnownLocation?: RideLiveLocationSchemaClass | null;
 
   @Prop()
   createdAt: Date;
