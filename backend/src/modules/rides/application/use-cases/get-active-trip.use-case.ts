@@ -62,29 +62,29 @@ export class GetActiveTripUseCase implements IGetActiveTripUseCase {
       throw new ActiveTripAccessDeniedError();
     }
 
-    const liveLocation: RideLiveLocation | null =
-      ride.lastKnownLocation ?? null;
+    let liveLocation: RideLiveLocation | null = ride.lastKnownLocation ?? null;
     try {
       const cached = await this._redisService.get(
         REALTIME_REDIS_KEYS.rideLocation(rideId),
       );
       if (cached) {
         const parsed = JSON.parse(cached) as {
-            lat: number;
-            lng: number;
-            speedKmh: number | null;
-            heading?: number | null;
-            accuracy?: number | null;
-            updatedAt: string;
-          },
-          liveLocation = {
-            lat: parsed.lat,
-            lng: parsed.lng,
-            speedKmh: parsed.speedKmh ?? null,
-            heading: parsed.heading ?? null,
-            accuracy: parsed.accuracy ?? null,
-            updatedAt: new Date(parsed.updatedAt),
-          };
+          lat: number;
+          lng: number;
+          speedKmh: number | null;
+          heading?: number | null;
+          accuracy?: number | null;
+          updatedAt: string;
+        };
+
+        liveLocation = {
+          lat: parsed.lat,
+          lng: parsed.lng,
+          speedKmh: parsed.speedKmh ?? null,
+          heading: parsed.heading ?? null,
+          accuracy: parsed.accuracy ?? null,
+          updatedAt: new Date(parsed.updatedAt),
+        };
       }
     } catch {}
     let passengers: ActiveTripPassengerSummary[] = [];
