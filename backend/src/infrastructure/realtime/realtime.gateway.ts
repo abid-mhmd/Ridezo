@@ -18,7 +18,11 @@ import {
   RealtimeRooms,
   type RealtimeRoomType,
 } from './realtime.constants';
-import type { RoomAuthorizer } from './realtime.port';
+import type {
+  RoomAuthorizer,
+  RideLocationHandler,
+  RideLocationPayload,
+} from './realtime.port';
 
 interface AccessTokenPayload {
   sub: string;
@@ -59,13 +63,12 @@ export class RealtimeGateway
   server!: Server;
 
   private readonly _logger = new Logger(RealtimeGateway.name);
-
   private readonly _onlineUsers = new Map<string, Set<string>>();
-
   private readonly _roomAuthorizers = new Map<
     RealtimeRoomType,
     RoomAuthorizer
   >();
+  private _rideLocationHandler: RideLocationHandler | null = null;
 
   constructor(
     @Inject(TOKEN_SERVICE)
@@ -76,6 +79,9 @@ export class RealtimeGateway
     authorizer: RoomAuthorizer,
   ): void {
     this._roomAuthorizers.set(type, authorizer);
+  }
+  registerRideLocationHandler(handler: RideLocationHandler): void {
+    this._rideLocationHandler = handler;
   }
 
   isUserOnline(userId: string): boolean {
@@ -201,6 +207,34 @@ export class RealtimeGateway
     @MessageBody() payload: TypingPayload,
   ): void {
     this._broadcastTyping(client, payload?.conversationId, false);
+  }
+
+  @SubscribeMessage(REALTIME_EVENTS.RIDE_LOCATION_UPDATE)
+  async handleRideLocationUpdate(
+    @ConnectedSocket() client: AuthenticatedSocket,
+    @MessageBody() payload: RideLocationPayload,
+  ): Promise<{ ok: boolean; error?: string }> {
+    const userId = client.data.user?.userId;
+    if (
+      !userId ||
+      !payload?.rideId ||
+      typeof payload.lat !== 'number' ||
+      typeof payload.lng !== 'number' ||
+      Number.isNaN(payload.lat) ||
+      Number.isNaN(payload.lng) ||
+      payload.lat < -90 ||
+      payload.lat > 90 ||
+      payload.lng < -180 ||
+      payload.lng > 180
+    ) {
+      return { ok: false, error: 'Invalid location update payload.' };
+    }
+
+    if (!this._rideLocationHandler) {
+      return { ok: false, error: 'Live location tracking is not enabled.' };
+    }
+
+    return this._rideLocationHandler(userId, payload);
   }
 
   private _broadcastTyping(
