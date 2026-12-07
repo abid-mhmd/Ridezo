@@ -1,11 +1,9 @@
-// import type { RideLocation } from '../types/ride.types';
-// import type { LiveDriverLocation } from '../types/active-trip-types';
-
 import type { RideLocation } from '../types/ride.types';
+import type { LiveDriverLocation } from '../types/active-trip-types';
 
 export type LatLngTuple = [number, number];
 const EARTH_RADIUS_KM = 6371;
-// const DEFAULT_AVG_SPEED_KMH = 42;
+const DEFAULT_AVG_SPEED_KMH = 42;
 
 // * Converts an angle from degrees (like 90°) into radians.
 function toRadians(deg: number): number {
@@ -73,4 +71,62 @@ export function buildWaypoints(
   destination: RideLocation,
 ): RideLocation[] {
   return [origin, ...(stops ?? []), destination];
+}
+
+export interface TripTelemetry {
+  totalDistanceKm: number;
+  remainingDistanceKm: number;
+  progressPercent: number;
+  etaMinutes: number;
+  etaDate: Date;
+  speedKmh: number | null;
+}
+
+// Calculates live trip progress and arrival estimates (ETA) for the UI.
+export function computeTripTelemetry(
+  origin: RideLocation,
+  destination: RideLocation,
+  liveLocation: LiveDriverLocation | null,
+  status: string,
+): TripTelemetry {
+  const start = toLatLng(origin);
+  const end = toLatLng(destination);
+  const totalDistanceKm = Math.max(0.1, calculateDistanceKm(start, end));
+
+  if (status === 'completed') {
+    return {
+      totalDistanceKm,
+      remainingDistanceKm: 0,
+      progressPercent: 100,
+      etaMinutes: 0,
+      etaDate: new Date(),
+      speedKmh: 0,
+    };
+  }
+  const current: LatLngTuple = liveLocation
+    ? [liveLocation.lat, liveLocation.lng]
+    : start;
+  const remainingDistanceKm = calculateDistanceKm(current, end);
+  const coveredRatio = Math.min(
+    1,
+    Math.max(0, 1 - remainingDistanceKm / totalDistanceKm),
+  );
+  const progressPercent = liveLocation ? Math.round(coveredRatio * 100) : 0;
+  const effectiveSpeed =
+    liveLocation?.speedKmh && liveLocation.speedKmh >= 8
+      ? liveLocation.speedKmh
+      : DEFAULT_AVG_SPEED_KMH;
+  const etaMinutes = Math.max(
+    1,
+    Math.round((remainingDistanceKm / effectiveSpeed) * 60),
+  );
+  const etaDate = new Date(Date.now() + etaMinutes * 60_000);
+  return {
+    totalDistanceKm,
+    remainingDistanceKm,
+    progressPercent,
+    etaMinutes,
+    etaDate,
+    speedKmh: liveLocation?.speedKmh ?? null,
+  };
 }
