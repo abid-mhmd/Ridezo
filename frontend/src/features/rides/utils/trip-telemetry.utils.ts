@@ -1,7 +1,7 @@
 // import type { RideLocation } from '../types/ride.types';
 // import type { LiveDriverLocation } from '../types/active-trip-types';
 
-import type { RideLocation } from "../types/ride.types";
+import type { RideLocation } from '../types/ride.types';
 
 export type LatLngTuple = [number, number];
 const EARTH_RADIUS_KM = 6371;
@@ -61,7 +61,16 @@ export function formatCompassHeading(heading?: number | null): string {
 }
 
 // swaps GeoJSON [lng, lat] order to Leaflet's [lat, lng] order.
-export function toLatLng(location:RideLocation):LatLngTuple{
-    const [lng,lat]=location.coordinates.coordinates;
-    return [lat,lng];
+export function toLatLng(location: RideLocation): LatLngTuple {
+  const [lng, lat] = location.coordinates.coordinates;
+  return [lat, lng];
+}
+
+// Combines a ride's starting point, any middle stops, and final destination into one ordered list from start to finish.
+export function buildWaypoints(
+  origin: RideLocation,
+  stops: RideLocation[],
+  destination: RideLocation,
+): RideLocation[] {
+  return [origin, ...(stops ?? []), destination];
 }
