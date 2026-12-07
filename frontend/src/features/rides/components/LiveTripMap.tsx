@@ -44,16 +44,14 @@ function createDriverIcon(
   return L.divIcon({
     className: 'ridezo-driver-pin',
     html: `
-      <div style="position:relative;display:flex;align-items:center;transform:translate(-16px,-16px);">
-        <div style="position:relative;width:32px;height:32px;display:flex;align-items:center;justify-content:center;">
-          <span style="position:absolute;inset:-6px;border-radius:9999px;background:rgba(236,72,153,0.28);animation:ping 1.8s cubic-bezier(0,0,0.2,1) infinite;"></span>
-          <div style="position:relative;width:30px;height:30px;border-radius:9999px;background:linear-gradient(135deg,#ec4899,#8b5cf6);border:2px solid #ffffff;display:flex;align-items:center;justify-content:center;box-shadow:0 0 18px rgba(236,72,153,0.75);transform:rotate(${rotation}deg);">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="white" xmlns="http://www.w3.org/2000/svg">
-              <path d="M12 2L19 21L12 17L5 21L12 2Z" />
-            </svg>
-          </div>
+      <div style="position:relative;width:32px;height:32px;display:flex;align-items:center;justify-content:center;">
+        <span style="position:absolute;inset:-6px;border-radius:9999px;background:rgba(236,72,153,0.28);animation:ping 1.8s cubic-bezier(0,0,0.2,1) infinite;"></span>
+        <div style="position:relative;width:30px;height:30px;flex-shrink:0;border-radius:9999px;background:linear-gradient(135deg,#ec4899,#8b5cf6);border:2px solid #ffffff;display:flex;align-items:center;justify-content:center;box-shadow:0 0 18px rgba(236,72,153,0.75);transform:rotate(${rotation}deg);">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="white" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2L19 21L12 17L5 21L12 2Z" />
+          </svg>
         </div>
-        <span style="margin-left:8px;white-space:nowrap;border-radius:8px;background:rgba(13,16,28,0.95);border:1px solid rgba(236,72,153,0.45);padding:3px 9px;font-size:11px;font-weight:700;color:#ffffff;box-shadow:0 6px 18px rgba(0,0,0,0.55);">
+        <span style="position:absolute;left:40px;top:50%;transform:translateY(-50%);white-space:nowrap;border-radius:8px;background:rgba(13,16,28,0.95);border:1px solid rgba(236,72,153,0.45);padding:3px 9px;font-size:11px;font-weight:700;color:#ffffff;box-shadow:0 6px 18px rgba(0,0,0,0.55);pointer-events:none;">
           ${badgeText}
         </span>
       </div>

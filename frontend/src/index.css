@@ -93,5 +93,6 @@ button {
 }
 
 .ridezo-dark-map .leaflet-tile-pane {
-  filter: invert(100%) hue-rotate(180deg) brightness(85%) contrast(95%) saturate(45%);
+  filter: invert(100%) hue-rotate(180deg) brightness(85%) contrast(95%)
+    saturate(45%);
 }
