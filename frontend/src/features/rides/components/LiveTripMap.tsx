@@ -87,11 +87,8 @@ export default function LiveTripMap({
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
-    const initialCenter: LatLngTuple =
-      waypoints.length > 0 ? toLatLng(waypoints[0]) : [9.9312, 76.2673];
-
     const map = L.map(containerRef.current, {
-      center: initialCenter,
+      center: [9.9312, 76.2673],
       zoom: 12,
       zoomControl: false,
       attributionControl: false,
@@ -115,7 +112,7 @@ export default function LiveTripMap({
       driverMarkerRef.current = null;
       hasFittedRef.current = false;
     };
-  }, []);
+  }, [interactive]);
 
   //Render route polyline & waypoint markers whenever route/waypoints change
   useEffect(() => {
