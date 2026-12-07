@@ -38,3 +38,22 @@ export function calculateBearingDeg(a: LatLngTuple, b: LatLngTuple): number {
 
   return (Math.round((Math.atan2(y, x) * 180) / Math.PI) + 360) % 360;
 }
+
+// Converts a compass angle into a readable label like "Heading North-East".
+export function formatCompassHeading(heading?: number | null): string {
+  if (heading === null || heading === undefined || Number.isNaN(heading)) {
+    return 'Tracking';
+  }
+  const directions = [
+    'North',
+    'North-East',
+    'East',
+    'South-East',
+    'South',
+    'South-West',
+    'West',
+    'North-West',
+  ];
+  const index = Math.round((heading % 360) / 45) % 8;
+  return `Heading ${directions[index]}`;
+}
