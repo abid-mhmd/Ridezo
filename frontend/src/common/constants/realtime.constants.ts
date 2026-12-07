@@ -18,6 +18,10 @@ export const REALTIME_EVENTS = {
   // Presence events
   USER_ONLINE: 'user:online',
   USER_OFFLINE: 'user:offline',
+
+  // Active Trip / Live Tracking events
+  RIDE_LOCATION_UPDATE: 'ride:location_update',
+  RIDE_STATUS_UPDATE: 'ride:status_update',
 } as const;
 
 export type RealtimeRoomType = 'conversation' | 'ride';
