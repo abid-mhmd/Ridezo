@@ -49,6 +49,7 @@ import {
 import { BookingStatus } from '../bookings/domain/enums/booking.enums';
 import { RideStatus } from './domain/enums/ride.enums';
 import type { IRideRepository } from './domain/repositories/ride.repository';
+import { RedisModule } from '../../infrastructure/redis/redis.module';
 
 const MONGO_LOCATION_SYNC_INTERVAL_MS = 15_000;
 const REDIS_LOCATION_TTL_SECONDS = 60 * 60 * 2; // 2 hours
@@ -63,6 +64,7 @@ const REDIS_LOCATION_TTL_SECONDS = 60 * 60 * 2; // 2 hours
     ]),
     UsersModule,
     SecurityModule,
+    RedisModule,
     VehiclesModule,
     forwardRef(() => BookingsModule),
     NotificationsModule,
