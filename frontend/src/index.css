@@ -91,3 +91,8 @@ button {
     scrollbar-color: #9e9e9e #2b2b2b;
   }
 }
+
+.ridezo-dark-map .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(85%) contrast(95%)
+    saturate(45%);
+}

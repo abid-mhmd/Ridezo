@@ -83,6 +83,16 @@ export class RideResponseDto {
   };
   pickupInstructions?: string;
   status: RideStatus;
+  startedAt?: Date | null;
+  completedAt?: Date | null;
+  lastKnownLocation?: {
+    lat: number;
+    lng: number;
+    speedKmh?: number | null;
+    heading?: number | null;
+    accuracy?: number | null;
+    updatedAt: Date;
+  } | null;
   createdAt: Date;
   updatedAt: Date;
 }

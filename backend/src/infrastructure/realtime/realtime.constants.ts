@@ -18,6 +18,10 @@ export const REALTIME_EVENTS = {
   // Presence events
   USER_ONLINE: 'user:online',
   USER_OFFLINE: 'user:offline',
+
+  // Active Trip / Live Tracking events
+  RIDE_LOCATION_UPDATE: 'ride:location_update',
+  RIDE_STATUS_UPDATE: 'ride:status_update',
 } as const;
 
 export type RealtimeRoomType = 'conversation' | 'ride';
@@ -26,4 +30,8 @@ export const RealtimeRooms = {
   user: (userId: string) => `user:${userId}`,
   conversation: (conversationId: string) => `conversation:${conversationId}`,
   ride: (rideId: string) => `ride:${rideId}`,
+} as const;
+
+export const REALTIME_REDIS_KEYS = {
+  rideLocation: (rideId: string) => `ride:location:${rideId}`,
 } as const;

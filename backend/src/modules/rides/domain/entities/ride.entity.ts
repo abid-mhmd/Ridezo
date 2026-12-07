@@ -52,6 +52,9 @@ export interface RideEntity {
   preferences: RidePreferences;
   pickupInstructions?: string;
   status: RideStatus;
+  startedAt?: Date | null;
+  completedAt?: Date | null;
+  lastKnownLocation?: RideLiveLocation | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -78,4 +81,13 @@ export interface RideVehicleSummary {
   registrationNumber: string;
   vehiclePhoto: string;
   verificationStatus: string;
+}
+
+export interface RideLiveLocation {
+  lat: number;
+  lng: number;
+  speedKmh?: number | null;
+  heading?: number | null;
+  accuracy?: number | null;
+  updatedAt: Date;
 }

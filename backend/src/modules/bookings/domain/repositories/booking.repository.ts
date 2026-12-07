@@ -60,4 +60,5 @@ export interface IBookingRepository {
   getConfirmedCoPassengerSummary(
     rideId: string,
   ): Promise<CoPassengerGenderSummary>;
+  markAcceptedAsCompletedByRideId(rideId: string): Promise<number>;
 }

@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Eye,
   Repeat,
+  Navigation,
   ShieldCheck,
   Users,
 } from 'lucide-react';
@@ -361,6 +362,25 @@ export default function MyRideCard({
                 }`}
               >
                 View Bookings ({acceptedCount})
+              </button>
+            )}
+
+            {ride.status !== 'cancelled' && (
+              <button
+                type="button"
+                onClick={() => navigate(`/rides/${ride.id}/active`)}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                  ride.status === 'started'
+                    ? 'bg-emerald-500 text-black shadow-md hover:bg-emerald-400'
+                    : 'bg-gradient-to-r from-[#8b5cf6] to-[#ec4899] text-white shadow-md hover:opacity-90'
+                }`}
+              >
+                <Navigation size={13} />
+                {ride.status === 'started'
+                  ? 'Open Live Trip'
+                  : ride.status === 'completed'
+                    ? 'Trip Summary'
+                    : 'Start Trip'}
               </button>
             )}
 

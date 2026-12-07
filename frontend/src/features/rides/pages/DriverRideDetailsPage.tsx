@@ -9,6 +9,7 @@ import {
   MessageSquare,
   Clock,
   Edit3,
+  Navigation,
   Eye,
   IndianRupee,
   LoaderCircle,
@@ -134,7 +135,9 @@ export default function DriverRideDetailsPage() {
         const rideRequests = allRequests.filter((b) => b.rideId === rideId);
 
         setBookedPassengers(
-          rideRequests.filter((b) => b.status === 'accepted'),
+          rideRequests.filter(
+            (b) => b.status === 'accepted' || b.status === 'completed',
+          ),
         );
         setPendingCount(
           rideRequests.filter((b) => b.status === 'pending').length,
@@ -622,6 +625,21 @@ export default function DriverRideDetailsPage() {
             </div>
 
             <div className="space-y-2 pt-2">
+              {ride.status !== 'cancelled' && (
+                <button
+                  type="button"
+                  onClick={() => navigate(`/rides/${ride.id}/active`)}
+                  className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#8b5cf6] to-[#ec4899] py-2.5 text-xs font-bold text-white shadow-lg transition hover:opacity-90"
+                >
+                  <Navigation size={14} />
+                  {ride.status === 'started'
+                    ? 'Open Live Trip'
+                    : ride.status === 'completed'
+                      ? 'View Trip Summary'
+                      : 'Start / Manage Active Trip'}
+                </button>
+              )}
+
               {canManage && pendingCount > 0 && (
                 <button
                   type="button"
