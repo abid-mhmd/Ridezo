@@ -1,6 +1,8 @@
 // import type { RideLocation } from '../types/ride.types';
 // import type { LiveDriverLocation } from '../types/active-trip-types';
 
+import type { RideLocation } from "../types/ride.types";
+
 export type LatLngTuple = [number, number];
 const EARTH_RADIUS_KM = 6371;
 // const DEFAULT_AVG_SPEED_KMH = 42;
@@ -39,7 +41,7 @@ export function calculateBearingDeg(a: LatLngTuple, b: LatLngTuple): number {
   return (Math.round((Math.atan2(y, x) * 180) / Math.PI) + 360) % 360;
 }
 
-// Converts a compass angle into a readable label like "Heading North-East".
+// converts a compass angle into a readable label like "Heading North-East".
 export function formatCompassHeading(heading?: number | null): string {
   if (heading === null || heading === undefined || Number.isNaN(heading)) {
     return 'Tracking';
@@ -56,4 +58,10 @@ export function formatCompassHeading(heading?: number | null): string {
   ];
   const index = Math.round((heading % 360) / 45) % 8;
   return `Heading ${directions[index]}`;
+}
+
+// swaps GeoJSON [lng, lat] order to Leaflet's [lat, lng] order.
+export function toLatLng(location:RideLocation):LatLngTuple{
+    const [lng,lat]=location.coordinates.coordinates;
+    return [lat,lng];
 }
