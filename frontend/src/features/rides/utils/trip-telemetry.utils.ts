@@ -130,3 +130,48 @@ export function computeTripTelemetry(
     speedKmh: liveLocation?.speedKmh ?? null,
   };
 }
+
+//Fetches a real driving route (road-following coordinates) from the free OSRM API.
+export async function fetchRoadPolyline(
+  waypoints: RideLocation[],
+  signal?: AbortSignal,
+): Promise<LatLngTuple[]> {
+  const fallback = waypoints.map(toLatLng);
+  if (waypoints.length < 2) return fallback;
+  try {
+    const coordString = waypoints
+      .map(
+        (w) =>
+          `${w.coordinates.coordinates[0]},${w.coordinates.coordinates[1]}`,
+      )
+      .join(';');
+    const res = await fetch(
+      `https://router.project-osrm.org/route/v1/driving/${coordString}?overview=full&geometries=geojson`,
+      { signal },
+    );
+    if (!res.ok) return fallback;
+    const data = (await res.json()) as {
+      routes?: { geometry?: { coordinates?: [number, number][] } }[];
+    };
+    const coords = data.routes?.[0]?.geometry?.coordinates;
+    if (!coords || coords.length < 2) return fallback;
+    return coords.map(([lng, lat]) => [lat, lng] as LatLngTuple);
+  } catch {
+    return fallback;
+  }
+}
+
+// Converts the driver's last GPS timestamp into a human-friendly like updated just now.
+export function formatRelativeSeconds(isoDate?: string | null): string {
+  if (!isoDate) return 'Waiting for GPS';
+  const diffSec = Math.max(
+    0,
+    Math.floor((Date.now() - new Date(isoDate).getTime()) / 1000),
+  );
+
+  if (diffSec < 5) return 'Updated just now';
+  if (diffSec < 60) return `Updated ${diffSec}s ago`;
+
+  const mins = Math.floor(diffSec / 60);
+  return `Updated ${mins}m ago`;
+}
