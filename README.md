@@ -7,6 +7,7 @@ Ridezo is a full-stack carpooling and daily commute ride-sharing web app built w
 ## What's Built
 
 - **Auth & Verification** — Email/password login, email & password-reset OTPs, Google OAuth, Argon2 hashing, and JWT with Redis refresh-token rotation. Includes driver eKYC and vehicle document uploads (AWS S3) with Tesseract OCR validation.
+- **Vehicle Management & OCR Verification** — Add, edit, and manage vehicles with AWS S3 document and photo uploads, Tesseract OCR extraction/validation of registration numbers and document expiry dates, and admin document/vehicle approval flows.
 - **Rides, Bookings & Recurring Commutes** — Geospatial ride search (`2dsphere`), intermediate stopovers, seat reservation and approval/cancel flows, plus recurring weekday commute schedules powered by a Cron job with a Redis distributed lock.
 - **Real-Time Chat & Notifications** — Authenticated Socket.IO gateway for 1-to-1 ride messaging (typing indicators, live read receipts, online status) and instant in-app notifications.
 - **Active Trip & Live GPS Tracking** — Start/complete trip lifecycle, live driver GPS streaming over Socket.IO with Redis caching and throttled MongoDB snapshots, and a dark Leaflet map with OSRM road routes, live speed, and dynamic ETA.
