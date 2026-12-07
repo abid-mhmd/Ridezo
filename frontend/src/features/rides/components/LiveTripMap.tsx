@@ -85,7 +85,7 @@ export default function LiveTripMap({
   const driverMarkerRef = useRef<L.Marker | null>(null);
   const hasFittedRef = useRef(false);
 
-  // 1. Initialize Leaflet map once
+  //Initialize Leaflet map once
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
@@ -121,10 +121,9 @@ export default function LiveTripMap({
       driverMarkerRef.current = null;
       hasFittedRef.current = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 2. Render route polyline & waypoint markers whenever route/waypoints change
+  //Render route polyline & waypoint markers whenever route/waypoints change
   useEffect(() => {
     const map = mapRef.current;
     const group = routeLayerRef.current;
@@ -136,7 +135,6 @@ export default function LiveTripMap({
       routePolyline.length >= 2 ? routePolyline : waypoints.map(toLatLng);
 
     if (pathPoints.length >= 2) {
-      // Soft outer glow
       L.polyline(pathPoints, {
         color: '#c084fc',
         weight: 8,
@@ -145,7 +143,6 @@ export default function LiveTripMap({
         lineCap: 'round',
       }).addTo(group);
 
-      // Crisp inner corridor line
       L.polyline(pathPoints, {
         color: '#ec4899',
         weight: 3.5,
@@ -185,7 +182,7 @@ export default function LiveTripMap({
     }
   }, [waypoints, routePolyline]);
 
-  // 3. Update live driver marker smoothly whenever GPS updates arrive
+  //Update live driver marker smoothly whenever GPS updates arrive
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
