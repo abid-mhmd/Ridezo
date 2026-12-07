@@ -105,7 +105,7 @@ export default function LiveTripTrackingPage() {
     : 'Driver';
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5 px-4 py-5 sm:px-6">
+    <div className="mx-auto max-w-6xl space-y-4 px-4 py-4 sm:px-6">
       {/* Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
@@ -140,13 +140,13 @@ export default function LiveTripTrackingPage() {
           routePolyline={routePolyline}
           liveLocation={liveLocation}
           driverName={ride.driver?.firstName ?? 'Driver'}
-          heightClassName="h-[460px] sm:h-[520px]"
+          heightClassName="h-[310px] sm:h-[360px]"
           interactive
         />
 
         {/* Floating Top-Left ETA & GPS Sync Pill */}
         <div className="pointer-events-none absolute left-4 top-4 z-[400] space-y-2">
-          <div className="rounded-xl border border-white/15 bg-[#0d111d]/90 px-4 py-3 shadow-2xl backdrop-blur">
+          <div className="rounded-xl border border-white/15 bg-[#0d111d]/90 px-3 py-2 shadow-2xl backdrop-blur">
             <div className="flex items-center justify-between gap-4">
               <span className="text-[10px] font-bold uppercase tracking-wider text-[#929bad]">
                 Estimated Arrival

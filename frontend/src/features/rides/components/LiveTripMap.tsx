@@ -103,13 +103,9 @@ export default function LiveTripMap({
       touchZoom: interactive,
     });
 
-    L.tileLayer(
-      'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-      {
-        subdomains: 'abcd',
-        maxZoom: 19,
-      },
-    ).addTo(map);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+    }).addTo(map);
 
     routeLayerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
@@ -235,7 +231,7 @@ export default function LiveTripMap({
 
   return (
     <div
-      className={`relative w-full overflow-hidden rounded-2xl border border-[#252e3e] bg-[#080b12] ${heightClassName}`}
+      className={`ridezo-dark-map relative w-full overflow-hidden rounded-2xl border border-[#252e3e] bg-[#080b12] ${heightClassName}`}
     >
       <div ref={containerRef} className="h-full w-full z-0" />
 
