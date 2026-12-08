@@ -11,7 +11,6 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Request } from 'express';
-
 import { API_MESSAGES } from '../../../common/constants/message.constants';
 import { ApiResponseHelper } from '../../../common/helpers/api-response.helper';
 import type { ApiResponse } from '../../../common/interfaces/api-responce.interface';
@@ -19,9 +18,9 @@ import {
   JwtAuthGuard,
   type AccessTokenPayload,
 } from '../../auth/presentation/guards/jwt-auth.guard';
-import { ConfirmSafetyDto } from '../application/dto/confirm-safety.dto';
+import { ConfirmSafetyDto } from '../application/dto/confirm-safty.dto';
 import { CreateSafetyReportDto } from '../application/dto/create-safety-report.dto';
-import { ListSafetyIncidentsQueryDto } from '../application/dto/list-safety-incidents-query.dto';
+import { ListSafetyIncidentsQueryDto } from '../application/dto/list-safety-incident-query.dto';
 import { TriggerSosDto } from '../application/dto/trigger-sos.dto';
 import {
   CONFIRM_SAFETY_USE_CASE,
@@ -30,7 +29,7 @@ import {
 import {
   CREATE_SAFETY_REPORT_USE_CASE,
   type CreateSafetyReportUseCase,
-} from '../application/use-cases/create-safety-report.use-case';
+} from '../application/use-cases/create-safty-report.use-case';
 import {
   GET_SAFETY_INCIDENT_DETAILS_USE_CASE,
   type GetSafetyIncidentDetailsUseCase,
@@ -38,12 +37,12 @@ import {
 import {
   LIST_MY_SAFETY_INCIDENTS_USE_CASE,
   type ListMySafetyIncidentsUseCase,
-} from '../application/use-cases/list-my-safety-incidents.use-case';
+} from '../application/use-cases/list-my-safety-incident.use-case';
 import {
   TRIGGER_SOS_USE_CASE,
   type TriggerSosUseCase,
 } from '../application/use-cases/trigger-sos.use-case';
-import { SAFETY_ENDPOINTS } from './constants/safety-endpoints.constants';
+import { SAFETY_ENDPOINTS } from './constants/safety-enpoints.constants';
 import { SAFETY_MESSAGES } from './constants/safety-messages.constants';
 import type {
   PaginatedSafetyIncidentsResponseDto,
