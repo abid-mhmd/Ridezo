@@ -1,7 +1,8 @@
 import type { SafetyIncidentEntity } from '../../domain/entities/safety-incident.entity';
+import type { SafetyIncidentResponseDto } from '../dto/safety-incident-response.dto';
 
 export class SafetyIncidentMapper {
-  static toResponse(entity: SafetyIncidentEntity) {
+  static toResponse(entity: SafetyIncidentEntity): SafetyIncidentResponseDto {
     return {
       id: entity.id,
       rideId: entity.rideId,
@@ -23,5 +24,11 @@ export class SafetyIncidentMapper {
       createdAt: entity.createdAt.toISOString(),
       updatedAt: entity.updatedAt.toISOString(),
     };
+  }
+
+  static toResponseList(
+    entities: SafetyIncidentEntity[],
+  ): SafetyIncidentResponseDto[] {
+    return entities.map((entity) => this.toResponse(entity));
   }
 }
