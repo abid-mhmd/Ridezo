@@ -51,6 +51,7 @@ import NotificationsPage from './features/notifications/pages/NotificationsPage'
 import AdminNotificationsPage from './features/admin/notifications/pages/AdminNotificationsPage';
 import LiveTripTrackingPage from './features/rides/pages/LiveTripTrackingPage';
 import ActiveTripPage from './features/rides/pages/ActiveTripPage';
+import SafetyCenterPage from './features/safety/pages/SafetyCenterPage';
 
 function GoogleCallbackHandler({
   onLoginSuccess,
@@ -395,6 +396,11 @@ function App() {
             <Route
               path="/rides/:rideId/track"
               element={<LiveTripTrackingPage />}
+            />
+            <Route path="/safety" element={<SafetyCenterPage />} />
+            <Route
+              path="/rides/:rideId/safety"
+              element={<SafetyCenterPage />}
             />
             <Route path="/my-rides" element={<MyRidesPage />} />
             <Route path="/recurring-rides" element={<RecurringRidesPage />} />

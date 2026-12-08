@@ -586,6 +586,14 @@ export default function ActiveTripPage() {
               <Share2 size={14} />
               {copiedLink ? 'Live Link Copied!' : 'Share Live Trip Link'}
             </button>
+            <button
+              type="button"
+              onClick={() => navigate(`/rides/${ride.id}/safety`)}
+              className="mt-2.5 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-rose-500/35 bg-rose-500/15 px-4 py-2.5 text-xs font-bold text-rose-200 transition hover:bg-rose-500/25"
+            >
+              <ShieldCheck size={14} />
+              Open Safety Center &amp; SOS
+            </button>
           </section>
         </aside>
       </div>
