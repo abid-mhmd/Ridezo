@@ -1,4 +1,5 @@
 import type { BookingStatus } from '../../domain/enums/booking.enums';
+import type { RideStatus } from '../../../rides/domain/enums/ride.enums';
 
 export interface BookingLocationDto {
   placeId: string;
@@ -58,6 +59,7 @@ export class BookingResponseDto {
   rideSnapshot: BookingRideSnapshotDto;
 
   message?: string;
+  rideStatus?:RideStatus;
   rejectionReason?: string;
   status: BookingStatus;
 
