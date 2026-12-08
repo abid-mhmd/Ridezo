@@ -9,6 +9,7 @@ import {
   Bell,
   ChevronDown,
   UserRound,
+  ShieldCheck,
   LogOut,
 } from 'lucide-react';
 
@@ -20,6 +21,7 @@ const navigationItems = [
   { label: 'Offer a Ride', to: '/rides/create' },
   { label: 'My Rides', to: '/my-rides' },
   { label: 'Recurring Rides', to: '/recurring-rides' },
+  { label: 'Safety', to: '/safety' },
 ];
 
 interface NavbarProps {
@@ -80,6 +82,11 @@ export default function Navbar({
   const handleProfileClick = () => {
     setIsProfileMenuOpen(false);
     navigate('/profile');
+  };
+
+  const handleSafetyClick = () => {
+    setIsProfileMenuOpen(false);
+    navigate('/safety');
   };
 
   const handleLogoutClick = async () => {
@@ -239,6 +246,17 @@ export default function Navbar({
                 >
                   <UserRound size={16} className="text-[#b6a8ff]" />
                   My Profile
+                </button>
+
+                {/* Safety Center */}
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={handleSafetyClick}
+                  className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left text-xs text-[#c7cddd] transition hover:bg-[#1b2230] hover:text-white"
+                >
+                  <ShieldCheck size={16} className="text-[#36e0c0]" />
+                  Safety Center
                 </button>
 
                 {/* Logout */}
