@@ -1,4 +1,4 @@
-import type { RideStatus } from "../../rides/types/ride.types";
+import type { RideStatus } from '../../rides/types/ride.types';
 
 export type BookingStatus =
   'pending' | 'accepted' | 'rejected' | 'cancelled' | 'completed';

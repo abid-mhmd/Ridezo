@@ -70,7 +70,7 @@ export interface BookingEntity {
   rideSnapshot: BookingRideSnapshot;
   passengers: BookingPassengerDetail[];
   message?: string;
-  rideStatus?:RideStatus,
+  rideStatus?: RideStatus;
   rejectionReason?: string;
   status: BookingStatus;
   createdAt: Date;

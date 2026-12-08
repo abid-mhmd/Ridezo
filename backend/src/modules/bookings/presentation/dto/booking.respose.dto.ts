@@ -59,7 +59,7 @@ export class BookingResponseDto {
   rideSnapshot: BookingRideSnapshotDto;
 
   message?: string;
-  rideStatus?:RideStatus;
+  rideStatus?: RideStatus;
   rejectionReason?: string;
   status: BookingStatus;
 
