@@ -11,6 +11,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Request } from 'express';
+
 import { API_MESSAGES } from '../../../common/constants/message.constants';
 import { ApiResponseHelper } from '../../../common/helpers/api-response.helper';
 import type { ApiResponse } from '../../../common/interfaces/api-responce.interface';
@@ -24,24 +25,24 @@ import { ListSafetyIncidentsQueryDto } from '../application/dto/list-safety-inci
 import { TriggerSosDto } from '../application/dto/trigger-sos.dto';
 import {
   CONFIRM_SAFETY_USE_CASE,
-  type ConfirmSafetyUseCase,
-} from '../application/use-cases/confirm-safety.use-case';
+  type IConfirmSafetyUseCase,
+} from '../application/interfaces/confirm-safety.use-case.interface';
 import {
   CREATE_SAFETY_REPORT_USE_CASE,
-  type CreateSafetyReportUseCase,
-} from '../application/use-cases/create-safty-report.use-case';
+  type ICreateSafetyReportUseCase,
+} from '../application/interfaces/create-safety-report.use-case.interface';
 import {
   GET_SAFETY_INCIDENT_DETAILS_USE_CASE,
-  type GetSafetyIncidentDetailsUseCase,
-} from '../application/use-cases/get-safety-incident-details.use-case';
+  type IGetSafetyIncidentDetailsUseCase,
+} from '../application/interfaces/get-safety-incident-details.use-case.interface';
 import {
   LIST_MY_SAFETY_INCIDENTS_USE_CASE,
-  type ListMySafetyIncidentsUseCase,
-} from '../application/use-cases/list-my-safety-incident.use-case';
+  type IListMySafetyIncidentsUseCase,
+} from '../application/interfaces/list-my-safety-incidents.use-case.interface';
 import {
   TRIGGER_SOS_USE_CASE,
-  type TriggerSosUseCase,
-} from '../application/use-cases/trigger-sos.use-case';
+  type ITriggerSosUseCase,
+} from '../application/interfaces/trigger-sos.use-case.interface';
 import { SAFETY_ENDPOINTS } from './constants/safety-enpoints.constants';
 import { SAFETY_MESSAGES } from './constants/safety-messages.constants';
 import type {
@@ -57,19 +58,15 @@ type AuthenticatedRequest = Request & { user?: AccessTokenPayload };
 export class SafetyController {
   constructor(
     @Inject(TRIGGER_SOS_USE_CASE)
-    private readonly _triggerSosUseCase: TriggerSosUseCase,
-
+    private readonly _triggerSosUseCase: ITriggerSosUseCase,
     @Inject(CONFIRM_SAFETY_USE_CASE)
-    private readonly _confirmSafetyUseCase: ConfirmSafetyUseCase,
-
+    private readonly _confirmSafetyUseCase: IConfirmSafetyUseCase,
     @Inject(CREATE_SAFETY_REPORT_USE_CASE)
-    private readonly _createSafetyReportUseCase: CreateSafetyReportUseCase,
-
+    private readonly _createSafetyReportUseCase: ICreateSafetyReportUseCase,
     @Inject(LIST_MY_SAFETY_INCIDENTS_USE_CASE)
-    private readonly _listMySafetyIncidentsUseCase: ListMySafetyIncidentsUseCase,
-
+    private readonly _listMySafetyIncidentsUseCase: IListMySafetyIncidentsUseCase,
     @Inject(GET_SAFETY_INCIDENT_DETAILS_USE_CASE)
-    private readonly _getSafetyIncidentDetailsUseCase: GetSafetyIncidentDetailsUseCase,
+    private readonly _getSafetyIncidentDetailsUseCase: IGetSafetyIncidentDetailsUseCase,
   ) {}
 
   @Post(SAFETY_ENDPOINTS.SOS)
