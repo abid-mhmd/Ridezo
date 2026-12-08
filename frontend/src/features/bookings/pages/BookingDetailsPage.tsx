@@ -12,11 +12,12 @@ import {
   CarFront,
   CheckCircle2,
   Clock3,
-  CreditCard,
   ExternalLink,
   Flag,
   Mail,
+  Navigation,
   Phone,
+  Radio,
   IndianRupee,
   Route,
   ShieldCheck,
@@ -125,7 +126,6 @@ export default function BookingDetailsPage() {
   );
   const [fetchError, setFetchError] = useState('');
   const [actionError, setActionError] = useState('');
-  const [paymentNotice, setPaymentNotice] = useState('');
   const [isCancelling, setIsCancelling] = useState(false);
 
   const isLoading =
@@ -190,7 +190,6 @@ export default function BookingDetailsPage() {
 
     setIsCancelling(true);
     setActionError('');
-    setPaymentNotice('');
 
     try {
       const updated = await cancelBooking(targetId);
@@ -202,13 +201,6 @@ export default function BookingDetailsPage() {
     } finally {
       setIsCancelling(false);
     }
-  };
-
-  const handleProceedToPayment = () => {
-    if (!booking || isDriverView) return;
-    setPaymentNotice(
-      `Payment for #${booking.id.slice(-8).toUpperCase()} (₹${booking.totalPrice.toLocaleString('en-IN')}) will connect to the payment gateway in the next phase.`,
-    );
   };
 
   if (isLoading) {
@@ -230,10 +222,16 @@ export default function BookingDetailsPage() {
     );
   }
 
+  const isTripLive =
+    booking.status === 'accepted' && booking.rideStatus === 'started';
+  const isTripCompleted =
+    booking.status === 'completed' || booking.rideStatus === 'completed';
   const canCancel =
     !isDriverView &&
+    !isTripLive &&
+    !isTripCompleted &&
     (booking.status === 'pending' || booking.status === 'accepted');
-  const canPay = !isDriverView && booking.status === 'accepted';
+
   const statusInfo = STATUS_STYLES[booking.status];
   const driverName = formatDriverName(
     booking.driverSnapshot?.firstName,
@@ -286,35 +284,21 @@ export default function BookingDetailsPage() {
               </button>
             </>
           ) : (
-            <>
-              {canPay && (
-                <button
-                  type="button"
-                  onClick={handleProceedToPayment}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#36e0c0] to-[#2bc2a1] px-4 py-2 text-xs font-bold text-black shadow-md transition hover:opacity-90"
-                >
-                  <CreditCard size={14} />
-                  Proceed to Payment (₹
-                  {booking.totalPrice.toLocaleString('en-IN')})
-                </button>
-              )}
-
-              {canCancel && (
-                <button
-                  type="button"
-                  disabled={isCancelling}
-                  onClick={() => void handleCancel()}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-300 transition hover:bg-red-500/20 disabled:opacity-50"
-                >
-                  <Ban size={14} />
-                  {isCancelling
-                    ? 'Cancelling...'
-                    : booking.status === 'pending'
-                      ? 'Cancel Request'
-                      : 'Cancel Booking'}
-                </button>
-              )}
-            </>
+            canCancel && (
+              <button
+                type="button"
+                disabled={isCancelling}
+                onClick={() => void handleCancel()}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-300 transition hover:bg-red-500/20 disabled:opacity-50"
+              >
+                <Ban size={14} />
+                {isCancelling
+                  ? 'Cancelling...'
+                  : booking.status === 'pending'
+                    ? 'Cancel Request'
+                    : 'Cancel Booking'}
+              </button>
+            )
           )}
         </div>
       </div>
@@ -323,25 +307,6 @@ export default function BookingDetailsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#252e3e] bg-[#111722] p-5">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              disabled={openingKey === booking.id}
-              onClick={() =>
-                void startConversation({
-                  rideId: booking.rideId,
-                  participantId: isDriverView ? booking.passengerId : undefined,
-                  key: booking.id,
-                })
-              }
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#8b78ff]/40 bg-[#8b78ff]/15 px-3.5 py-2 text-xs font-semibold text-[#c7bfff] transition hover:bg-[#8b78ff]/25 disabled:opacity-50"
-            >
-              <MessageSquare size={13} />
-              {openingKey === booking.id
-                ? 'Opening...'
-                : isDriverView
-                  ? 'Message Passenger'
-                  : 'Message Driver'}
-            </button>
             <h1 className="text-xl font-bold sm:text-2xl">
               {booking.rideSnapshot.origin.name} →{' '}
               {booking.rideSnapshot.destination.name}
@@ -351,6 +316,12 @@ export default function BookingDetailsPage() {
             >
               {statusInfo.label}
             </span>
+            {isTripLive && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+                Trip Live
+              </span>
+            )}
             {isDriverView && (
               <span className="rounded-full border border-purple-500/30 bg-purple-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#b6a8ff]">
                 Host View
@@ -363,16 +334,32 @@ export default function BookingDetailsPage() {
           </p>
         </div>
 
-        <span className="rounded-lg bg-purple-500/10 px-3 py-1.5 text-xs font-medium text-purple-300">
-          {booking.seatsRequested} Seat{booking.seatsRequested > 1 ? 's' : ''}
-        </span>
-      </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={openingKey === booking.id}
+            onClick={() =>
+              void startConversation({
+                rideId: booking.rideId,
+                participantId: isDriverView ? booking.passengerId : undefined,
+                key: booking.id,
+              })
+            }
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#8b78ff]/40 bg-[#8b78ff]/15 px-3.5 py-2 text-xs font-semibold text-[#c7bfff] transition hover:bg-[#8b78ff]/25 disabled:opacity-50"
+          >
+            <MessageSquare size={13} />
+            {openingKey === booking.id
+              ? 'Opening...'
+              : isDriverView
+                ? 'Message Passenger'
+                : 'Message Driver'}
+          </button>
 
-      {paymentNotice && (
-        <div className="rounded-xl border border-[#36e0c0]/30 bg-[#36e0c0]/10 p-3.5 text-xs text-[#36e0c0]">
-          {paymentNotice}
+          <span className="rounded-lg bg-purple-500/10 px-3 py-2 text-xs font-medium text-purple-300">
+            {booking.seatsRequested} Seat{booking.seatsRequested > 1 ? 's' : ''}
+          </span>
         </div>
-      )}
+      </div>
 
       {actionError && (
         <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-3.5 text-xs text-red-300">
@@ -546,6 +533,7 @@ export default function BookingDetailsPage() {
               </div>
             </div>
           )}
+
           {booking.passengers && booking.passengers.length > 0 && (
             <>
               <div className="h-px bg-[#252e3e]" />
@@ -574,6 +562,7 @@ export default function BookingDetailsPage() {
               </div>
             </>
           )}
+
           <div className="h-px bg-[#252e3e]" />
 
           <div>
@@ -676,7 +665,9 @@ export default function BookingDetailsPage() {
                 {booking.status === 'accepted' &&
                   (isDriverView
                     ? 'You approved this booking. Seats are reserved for this passenger.'
-                    : 'Approved by driver. Ready for payment to lock in your confirmed ride.')}
+                    : isTripLive
+                      ? 'Trip is underway! Open Live Tracking to monitor GPS and ETA.'
+                      : 'Approved by driver. Your seat is confirmed.')}
                 {booking.status === 'rejected' &&
                   (booking.rejectionReason ||
                     'This booking request was declined.')}
@@ -688,16 +679,26 @@ export default function BookingDetailsPage() {
             </div>
           </div>
 
-          {canPay && (
+          {/* Single Primary Trip CTA */}
+          {isTripLive ? (
             <button
               type="button"
-              onClick={handleProceedToPayment}
-              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#8b78ff] to-[#ec4899] px-4 py-2.5 text-xs font-semibold text-white transition hover:opacity-90"
+              onClick={() => navigate(`/rides/${booking.rideId}/track`)}
+              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-bold text-black transition hover:bg-emerald-400"
             >
-              <CreditCard size={14} />
-              Pay ₹{booking.totalPrice.toLocaleString('en-IN')}
+              <Radio size={14} />
+              Track Live Trip
             </button>
-          )}
+          ) : booking.status === 'accepted' || isTripCompleted ? (
+            <button
+              type="button"
+              onClick={() => navigate(`/rides/${booking.rideId}/active`)}
+              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#8b5cf6] to-[#ec4899] px-4 py-2.5 text-xs font-bold text-white transition hover:opacity-90"
+            >
+              <Navigation size={14} />
+              {isTripCompleted ? 'View Trip Summary' : 'Open Active Trip'}
+            </button>
+          ) : null}
 
           <div className="flex items-start gap-2 rounded-xl border border-purple-500/20 bg-purple-500/5 p-3 text-[11px] text-gray-400">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-purple-400" />
