@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   Eye,
   Navigation,
-  Radio,
   Repeat,
   ShieldCheck,
   Users,
@@ -356,34 +355,9 @@ export default function MyRideCard({
               <button
                 type="button"
                 onClick={() => onManageRequests(ride.id, 'pending')}
-                className="cursor-pointer rounded-xl bg-gradient-to-r from-[#8b78ff] to-[#ec4899] px-3.5 py-2 text-xs font-semibold text-white shadow-md transition hover:opacity-90"
+                className="cursor-pointer rounded-xl border border-amber-500/35 bg-amber-500/15 px-3.5 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25"
               >
-                Manage Requests ({pendingCount})
-              </button>
-            )}
-
-            {acceptedCount > 0 && (
-              <button
-                type="button"
-                onClick={() => onManageRequests(ride.id, 'accepted')}
-                className={`cursor-pointer rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
-                  pendingCount === 0 && !isTripLive
-                    ? 'bg-[#36e0c0] text-black shadow-md hover:bg-[#2bc2a1]'
-                    : 'border border-[#36e0c0]/30 bg-[#36e0c0]/10 text-[#36e0c0] hover:bg-[#36e0c0]/20'
-                }`}
-              >
-                View Bookings ({acceptedCount})
-              </button>
-            )}
-
-            {isTripLive && (
-              <button
-                type="button"
-                onClick={() => navigate(`/rides/${ride.id}/track`)}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-bold text-black shadow-md transition hover:bg-emerald-400"
-              >
-                <Radio size={13} />
-                Live Tracking Map
+                Requests ({pendingCount})
               </button>
             )}
 
@@ -391,32 +365,28 @@ export default function MyRideCard({
               <button
                 type="button"
                 onClick={() => navigate(`/rides/${ride.id}/active`)}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#8b5cf6] to-[#ec4899] px-3.5 py-2 text-xs font-bold text-white shadow-md transition hover:opacity-90"
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-md transition ${
+                  isTripLive
+                    ? 'bg-emerald-500 text-black hover:bg-emerald-400'
+                    : 'bg-gradient-to-r from-[#8b5cf6] to-[#ec4899] text-white hover:opacity-90'
+                }`}
               >
                 <Navigation size={13} />
                 {isTripLive
-                  ? 'Active Trip'
+                  ? 'View Active Trip'
                   : ride.status === 'completed'
                     ? 'Trip Summary'
                     : 'Start Trip'}
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={() => navigate(`/rides/${ride.id}/host`)}
-              className="cursor-pointer rounded-xl border border-[#30394b] bg-[#161b27] px-3.5 py-2 text-xs font-medium text-[#c7cddd] transition hover:text-white"
-            >
-              Ride Details
-            </button>
-
-            {ride.status === 'scheduled' && (
+            {!isTripLive && (
               <button
                 type="button"
-                onClick={() => navigate(`/rides/${ride.id}/edit`)}
+                onClick={() => navigate(`/rides/${ride.id}/host`)}
                 className="cursor-pointer rounded-xl border border-[#30394b] bg-[#161b27] px-3.5 py-2 text-xs font-medium text-[#c7cddd] transition hover:text-white"
               >
-                Edit Ride
+                Manage Ride
               </button>
             )}
 
@@ -427,7 +397,7 @@ export default function MyRideCard({
                 onClick={() => onCancel(ride.id)}
                 className="cursor-pointer rounded-xl border border-red-500/20 bg-red-500/10 px-3.5 py-2 text-xs font-semibold text-red-300 transition hover:bg-red-500/20 disabled:opacity-50"
               >
-                {isCancelling ? 'Cancelling...' : 'Cancel Ride'}
+                {isCancelling ? 'Cancelling...' : 'Cancel'}
               </button>
             )}
           </div>

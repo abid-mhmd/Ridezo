@@ -514,7 +514,7 @@ export default function ActiveTripPage() {
 
         {/* Right Sidebar */}
         <aside className="space-y-5 lg:col-span-4">
-          {/* Live Highway Map Card */}
+          {/* Live Highway Map Card — Sole Gateway to /track */}
           <section className="rounded-2xl border border-fuchsia-500/30 bg-[#121626] p-4 shadow-xl">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
               GPS Live Telemetry
