@@ -16,7 +16,7 @@ import {
   SAFETY_INCIDENT_REPOSITORY,
   type ISafetyIncidentRepository,
 } from '../../domain/repositories/safety-incident.repository';
-import type { ConfirmSafetyDto } from '../dto/confirm-safety.dto';
+import type { ConfirmSafetyDto } from '../dto/confirm-safty.dto';
 
 export const CONFIRM_SAFETY_USE_CASE = Symbol('CONFIRM_SAFETY_USE_CASE');
 
@@ -34,7 +34,6 @@ export class ConfirmSafetyUseCase {
     const now = new Date();
     const note = dto.note?.trim() || 'User confirmed they are safe.';
 
-    // 1. If a specific incidentId was passed, confirm safety on that incident
     if (dto.incidentId) {
       const existing = await this._incidentRepository.findById(dto.incidentId);
       if (!existing) {
@@ -52,13 +51,10 @@ export class ConfirmSafetyUseCase {
       );
       return updated ?? existing;
     }
-
-    // 2. Otherwise check if the user has an open SOS (for this ride or latest)
     const openSos = await this._incidentRepository.findLatestOpenSosByReporter(
       userId,
       dto.rideId,
     );
-
     if (openSos) {
       const updated = await this._incidentRepository.markSafetyConfirmed(
         openSos.id,
@@ -68,7 +64,6 @@ export class ConfirmSafetyUseCase {
       return updated ?? openSos;
     }
 
-    // 3. No open SOS — log a resolved "I'm Safe" check-in record
     return this._incidentRepository.create({
       rideId: dto.rideId ?? null,
       reporterId: userId,
