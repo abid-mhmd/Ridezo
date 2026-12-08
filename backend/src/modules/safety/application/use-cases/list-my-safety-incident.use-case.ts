@@ -5,19 +5,22 @@ import {
   type ISafetyIncidentRepository,
 } from '../../domain/repositories/safety-incident.repository';
 import type { ListSafetyIncidentsQueryDto } from '../dto/list-safety-incident-query.dto';
-
-export const LIST_MY_SAFETY_INCIDENTS_USE_CASE = Symbol(
-  'LIST_MY_SAFETY_INCIDENTS_USE_CASE',
-);
+import type {
+  IListMySafetyIncidentsUseCase,
+  ListMySafetyIncidentsResult,
+} from '../interfaces/list-my-safety-incidents.use-case.interface';
 
 @Injectable()
-export class ListMySafetyIncidentsUseCase {
+export class ListMySafetyIncidentsUseCase implements IListMySafetyIncidentsUseCase {
   constructor(
     @Inject(SAFETY_INCIDENT_REPOSITORY)
     private readonly _incidentRepository: ISafetyIncidentRepository,
   ) {}
 
-  async execute(userId: string, query: ListSafetyIncidentsQueryDto) {
+  async execute(
+    userId: string,
+    query: ListSafetyIncidentsQueryDto,
+  ): Promise<ListMySafetyIncidentsResult> {
     const page = query.page ?? 1;
     const limit = query.limit ?? 10;
 

@@ -10,13 +10,10 @@ import {
   SAFETY_INCIDENT_REPOSITORY,
   type ISafetyIncidentRepository,
 } from '../../domain/repositories/safety-incident.repository';
-
-export const GET_SAFETY_INCIDENT_DETAILS_USE_CASE = Symbol(
-  'GET_SAFETY_INCIDENT_DETAILS_USE_CASE',
-);
+import type { IGetSafetyIncidentDetailsUseCase } from '../interfaces/get-safety-incident-details.use-case.interface';
 
 @Injectable()
-export class GetSafetyIncidentDetailsUseCase {
+export class GetSafetyIncidentDetailsUseCase implements IGetSafetyIncidentDetailsUseCase {
   constructor(
     @Inject(SAFETY_INCIDENT_REPOSITORY)
     private readonly _incidentRepository: ISafetyIncidentRepository,

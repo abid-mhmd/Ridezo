@@ -15,13 +15,10 @@ import {
   type ISafetyIncidentRepository,
 } from '../../domain/repositories/safety-incident.repository';
 import type { CreateSafetyReportDto } from '../dto/create-safety-report.dto';
-
-export const CREATE_SAFETY_REPORT_USE_CASE = Symbol(
-  'CREATE_SAFETY_REPORT_USE_CASE',
-);
+import type { ICreateSafetyReportUseCase } from '../interfaces/create-safety-report.use-case.interface';
 
 @Injectable()
-export class CreateSafetyReportUseCase {
+export class CreateSafetyReportUseCase implements ICreateSafetyReportUseCase {
   constructor(
     @Inject(SAFETY_INCIDENT_REPOSITORY)
     private readonly _incidentRepository: ISafetyIncidentRepository,

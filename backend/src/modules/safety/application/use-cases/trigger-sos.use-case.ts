@@ -5,6 +5,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 
+import { BookingStatus } from '../../../bookings/domain/enums/booking.enums';
+import {
+  BOOKING_REPOSITORY,
+  type IBookingRepository,
+} from '../../../bookings/domain/repositories/booking.repository';
 import {
   CREATE_NOTIFICATION_USE_CASE,
   type ICreateNotificationUseCase,
@@ -13,11 +18,6 @@ import {
   NotificationCategory,
   NotificationType,
 } from '../../../notifications/domain/enums/notificaiton.enums';
-import { BookingStatus } from '../../../bookings/domain/enums/booking.enums';
-import {
-  BOOKING_REPOSITORY,
-  type IBookingRepository,
-} from '../../../bookings/domain/repositories/booking.repository';
 import {
   RIDE_REPOSITORY,
   type IRideRepository,
@@ -34,11 +34,10 @@ import {
   type ISafetyIncidentRepository,
 } from '../../domain/repositories/safety-incident.repository';
 import type { TriggerSosDto } from '../dto/trigger-sos.dto';
-
-export const TRIGGER_SOS_USE_CASE = Symbol('TRIGGER_SOS_USE_CASE');
+import type { ITriggerSosUseCase } from '../interfaces/trigger-sos.use-case.interface';
 
 @Injectable()
-export class TriggerSosUseCase {
+export class TriggerSosUseCase implements ITriggerSosUseCase {
   constructor(
     @Inject(SAFETY_INCIDENT_REPOSITORY)
     private readonly _incidentRepository: ISafetyIncidentRepository,
@@ -98,7 +97,6 @@ export class TriggerSosUseCase {
       location,
     });
 
-    // Notify the reporter as confirmation that SOS was logged
     void this._createNotificationUseCase
       .execute({
         recipientId: userId,

@@ -17,11 +17,10 @@ import {
   type ISafetyIncidentRepository,
 } from '../../domain/repositories/safety-incident.repository';
 import type { ConfirmSafetyDto } from '../dto/confirm-safty.dto';
-
-export const CONFIRM_SAFETY_USE_CASE = Symbol('CONFIRM_SAFETY_USE_CASE');
+import type { IConfirmSafetyUseCase } from '../interfaces/confirm-safety.use-case.interface';
 
 @Injectable()
-export class ConfirmSafetyUseCase {
+export class ConfirmSafetyUseCase implements IConfirmSafetyUseCase {
   constructor(
     @Inject(SAFETY_INCIDENT_REPOSITORY)
     private readonly _incidentRepository: ISafetyIncidentRepository,
@@ -51,10 +50,12 @@ export class ConfirmSafetyUseCase {
       );
       return updated ?? existing;
     }
+
     const openSos = await this._incidentRepository.findLatestOpenSosByReporter(
       userId,
       dto.rideId,
     );
+
     if (openSos) {
       const updated = await this._incidentRepository.markSafetyConfirmed(
         openSos.id,
