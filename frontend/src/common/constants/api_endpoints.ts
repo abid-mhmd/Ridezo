@@ -79,12 +79,4 @@ export const API_ENDPOINTS = {
     MARK_READ: (conversationId: string) =>
       `/chat/conversations/${conversationId}/read`,
   },
-  SAFETY: {
-    SOS: '/safety/sos',
-    CONFIRM_SAFE: '/safety/confirm-safe',
-    REPORTS: '/safety/reports',
-    MY_INCIDENTS: '/safety/incidents/me',
-    INCIDENT_BY_ID: (incidentId: string) =>
-      `/safety/incidents/${encodeURIComponent(incidentId)}`,
-  },
 } as const;
