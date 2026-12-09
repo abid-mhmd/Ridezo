@@ -12,7 +12,7 @@ import {
   UserRound,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 
 import LoadingState from '../../../../components/LoadingState';
 import {
@@ -70,43 +70,50 @@ export default function AdminSafetyIncidentDetailsModal({
   onUpdated,
 }: AdminSafetyIncidentDetailsModalProps) {
   const [incident, setIncident] = useState<AdminSafetyIncident | null>(null);
+  const [fetchedIncidentId, setFetchedIncidentId] = useState<string | null>(
+    null,
+  );
   const [status, setStatus] = useState<SafetyIncidentStatus>('open');
   const [resolutionNote, setResolutionNote] = useState('');
 
-  const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
   const [saveError, setSaveError] = useState('');
   const [saveSuccess, setSaveSuccess] = useState('');
 
-  const loadDetails = useCallback(async () => {
-    if (!incidentId) return;
-
-    try {
-      setIsLoading(true);
-      setError('');
-      setSaveError('');
-      setSaveSuccess('');
-
-      const data = await getAdminSafetyIncidentDetails(accessToken, incidentId);
-      setIncident(data);
-      setStatus(data.status);
-      setResolutionNote(data.resolutionNote ?? '');
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : ADMIN_SAFETY_MESSAGES.LOAD_DETAILS_FAILED,
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, [accessToken, incidentId]);
+  const isLoading = Boolean(incidentId) && fetchedIncidentId !== incidentId;
 
   useEffect(() => {
     if (!incidentId) return;
-    void loadDetails();
-  }, [incidentId, loadDetails]);
+
+    let isActive = true;
+
+    getAdminSafetyIncidentDetails(accessToken, incidentId)
+      .then((data) => {
+        if (!isActive) return;
+        setIncident(data);
+        setStatus(data.status);
+        setResolutionNote(data.resolutionNote ?? '');
+        setError('');
+        setSaveError('');
+        setSaveSuccess('');
+        setFetchedIncidentId(incidentId);
+      })
+      .catch((err: unknown) => {
+        if (!isActive) return;
+        setIncident(null);
+        setError(
+          err instanceof Error
+            ? err.message
+            : ADMIN_SAFETY_MESSAGES.LOAD_DETAILS_FAILED,
+        );
+        setFetchedIncidentId(incidentId);
+      });
+
+    return () => {
+      isActive = false;
+    };
+  }, [accessToken, incidentId]);
 
   // Lock body scroll & close on Escape while modal is open
   useEffect(() => {

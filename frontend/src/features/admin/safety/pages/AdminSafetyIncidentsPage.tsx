@@ -9,7 +9,7 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 
 import LoadingState from '../../../../components/LoadingState';
 import Pagination from '../../../../components/layout/Pagination';
@@ -85,35 +85,45 @@ export default function AdminSafetyIncidentsPage({
     null,
   );
 
-  const [isLoading, setIsLoading] = useState(true);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [loadedQueryKey, setLoadedQueryKey] = useState('');
   const [error, setError] = useState('');
 
-  const loadIncidents = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      setError('');
+  const currentQueryKey = `${page}|${statusFilter}|${typeFilter}|${severityFilter}|${appliedSearch}|${refreshKey}`;
+  const isLoading = loadedQueryKey !== currentQueryKey;
 
-      const result = await getAdminSafetyIncidents(accessToken, {
-        page,
-        limit: 10,
-        status: statusFilter,
-        type: typeFilter,
-        severity: severityFilter,
-        search: appliedSearch,
+  useEffect(() => {
+    let isActive = true;
+
+    getAdminSafetyIncidents(accessToken, {
+      page,
+      limit: 10,
+      status: statusFilter,
+      type: typeFilter,
+      severity: severityFilter,
+      search: appliedSearch,
+    })
+      .then((result) => {
+        if (!isActive) return;
+        setIncidents(result.incidents);
+        setCounts(result.counts);
+        setTotalPages(result.totalPages);
+        setError('');
+        setLoadedQueryKey(currentQueryKey);
+      })
+      .catch((err: unknown) => {
+        if (!isActive) return;
+        setError(
+          err instanceof Error
+            ? err.message
+            : ADMIN_SAFETY_MESSAGES.LOAD_LIST_FAILED,
+        );
+        setLoadedQueryKey(currentQueryKey);
       });
 
-      setIncidents(result.incidents);
-      setCounts(result.counts);
-      setTotalPages(result.totalPages);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : ADMIN_SAFETY_MESSAGES.LOAD_LIST_FAILED,
-      );
-    } finally {
-      setIsLoading(false);
-    }
+    return () => {
+      isActive = false;
+    };
   }, [
     accessToken,
     page,
@@ -121,11 +131,8 @@ export default function AdminSafetyIncidentsPage({
     typeFilter,
     severityFilter,
     appliedSearch,
+    currentQueryKey,
   ]);
-
-  useEffect(() => {
-    void loadIncidents();
-  }, [loadIncidents]);
 
   const handleSearchSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -177,7 +184,7 @@ export default function AdminSafetyIncidentsPage({
 
         <button
           type="button"
-          onClick={() => void loadIncidents()}
+          onClick={() => setRefreshKey((k) => k + 1)}
           className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#263044] bg-[#111722] px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-[#C37DF5]/40 hover:text-white"
         >
           <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
@@ -529,9 +536,7 @@ export default function AdminSafetyIncidentsPage({
         incidentId={selectedIncidentId}
         accessToken={accessToken}
         onClose={() => setSelectedIncidentId(null)}
-        onUpdated={() => {
-          void loadIncidents();
-        }}
+        onUpdated={() => setRefreshKey((k) => k + 1)}
       />
     </div>
   );
