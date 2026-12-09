@@ -51,6 +51,9 @@ export const API_ENDPOINTS = {
     UPDATE_RECURRING_RIDE_STATUS: (id: string) =>
       `/admin/recurring-rides/${encodeURIComponent(id)}/status`,
     RUN_RECURRING_GENERATION: '/admin/recurring-rides/run-generation',
+    SAFETY_INCIDENTS: '/admin/safety/incidents',
+    SAFETY_INCIDENT_BY_ID: (incidentId: string) =>
+      `/admin/safety/incidents/${encodeURIComponent(incidentId)}`,
   },
 
   RECURRING_RIDES: {
