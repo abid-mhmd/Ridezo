@@ -129,10 +129,13 @@ export default function MyRidesPage() {
         const requestPayload =
           requestResult.status === 'fulfilled' ? requestResult.value : null;
 
-        const nextRides = extractArray<Ride>(ridePayload, [
-          'rides',
-          'data',
-        ]).filter((ride) => !ride.recurringRideId);
+        const nextRides = extractArray<Ride>(ridePayload, ['rides', 'data'])
+          .filter((ride) => !ride.recurringRideId || ride.status === 'started')
+          .sort(
+            (a, b) =>
+              Number(b.status === 'started') - Number(a.status === 'started'),
+          );
+
         const nextBookings = extractArray<Booking>(bookingPayload, [
           'bookings',
           'data',

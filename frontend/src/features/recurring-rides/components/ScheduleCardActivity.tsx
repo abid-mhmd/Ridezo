@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { Eye, Users } from 'lucide-react';
+import { Eye, Navigation, Users } from 'lucide-react';
 
 import UserAvatar from '../../../components/UserAvatar';
 import {
@@ -111,45 +111,70 @@ export default function ScheduleCardActivity({
           <div className="space-y-2">
             {previewRides.map((ride) => {
               const booked = Math.max(0, ride.totalSeats - ride.availableSeats);
+              const isLive = ride.status === 'started';
+
               return (
                 <div
                   key={ride.id}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-[#222b3b] bg-[#0f141e] px-3 py-2 text-xs"
+                  className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
+                    isLive
+                      ? 'border-emerald-500/40 bg-emerald-500/10'
+                      : 'border-[#222b3b] bg-[#0f141e]'
+                  }`}
                 >
                   <div>
-                    <p className="font-semibold text-white">
-                      {new Date(ride.departureTime).toLocaleDateString(
-                        'en-IN',
-                        {
-                          weekday: 'short',
-                          day: 'numeric',
-                          month: 'short',
-                        },
-                      )}{' '}
-                      ·{' '}
-                      <span className="font-normal text-[#929bad]">
-                        {new Date(ride.departureTime).toLocaleTimeString(
+                    <div className="flex items-center gap-2">
+                      <p className="font-semibold text-white">
+                        {new Date(ride.departureTime).toLocaleDateString(
                           'en-IN',
                           {
-                            hour: '2-digit',
-                            minute: '2-digit',
+                            weekday: 'short',
+                            day: 'numeric',
+                            month: 'short',
                           },
-                        )}
-                      </span>
-                    </p>
+                        )}{' '}
+                        ·{' '}
+                        <span className="font-normal text-[#929bad]">
+                          {new Date(ride.departureTime).toLocaleTimeString(
+                            'en-IN',
+                            {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            },
+                          )}
+                        </span>
+                      </p>
+                      {isLive && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[9px] font-bold uppercase text-emerald-300">
+                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+                          Live
+                        </span>
+                      )}
+                    </div>
                     <p className="text-[11px] text-[#929bad]">
                       {booked} booked · {ride.availableSeats} left
                     </p>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/rides/${ride.id}/host`)}
-                    className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-[#30394b] bg-[#161b27] px-2.5 py-1 text-[11px] font-medium text-[#d4d9e8] hover:text-white"
-                  >
-                    <Eye size={12} />
-                    View Ride
-                  </button>
+                  {isLive ? (
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/rides/${ride.id}/active`)}
+                      className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-black transition hover:bg-emerald-400"
+                    >
+                      <Navigation size={11} />
+                      Active Trip
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/rides/${ride.id}/host`)}
+                      className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-[#30394b] bg-[#161b27] px-2.5 py-1 text-[11px] font-medium text-[#d4d9e8] hover:text-white"
+                    >
+                      <Eye size={12} />
+                      View Ride
+                    </button>
+                  )}
                 </div>
               );
             })}
