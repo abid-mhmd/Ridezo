@@ -9,7 +9,7 @@ import {
   FiNavigation,
   FiRepeat,
 } from 'react-icons/fi';
-import { Bell } from 'lucide-react';
+import { Bell, ShieldAlert } from 'lucide-react';
 
 interface AdminSidebarProps {
   isMobileOpen: boolean;
@@ -47,6 +47,11 @@ const navigationItems = [
     label: 'Notifications',
     path: '/admin/notifications',
     icon: <Bell size={17} className="shrink-0" />,
+  },
+  {
+    label: 'Safety & Incidents',
+    path: '/admin/safety',
+    icon: <ShieldAlert size={17} className="shrink-0" />,
   },
 ];
 

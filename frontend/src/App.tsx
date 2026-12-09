@@ -52,6 +52,7 @@ import AdminNotificationsPage from './features/admin/notifications/pages/AdminNo
 import LiveTripTrackingPage from './features/rides/pages/LiveTripTrackingPage';
 import ActiveTripPage from './features/rides/pages/ActiveTripPage';
 import SafetyCenterPage from './features/safety/pages/SafetyCenterPage';
+import AdminSafetyIncidentsPage from './features/admin/safety/pages/AdminSafetyIncidentsPage';
 
 function GoogleCallbackHandler({
   onLoginSuccess,
@@ -333,6 +334,12 @@ function App() {
               path="notifications"
               element={
                 <AdminNotificationsPage accessToken={adminAccessToken!} />
+              }
+            />
+            <Route
+              path="safety"
+              element={
+                <AdminSafetyIncidentsPage accessToken={adminAccessToken!} />
               }
             />
           </Route>
