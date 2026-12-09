@@ -79,7 +79,6 @@ export default function AdminSafetyIncidentDetailsModal({
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
   const [saveError, setSaveError] = useState('');
-  const [saveSuccess, setSaveSuccess] = useState('');
 
   const isLoading = Boolean(incidentId) && fetchedIncidentId !== incidentId;
 
@@ -96,7 +95,6 @@ export default function AdminSafetyIncidentDetailsModal({
         setResolutionNote(data.resolutionNote ?? '');
         setError('');
         setSaveError('');
-        setSaveSuccess('');
         setFetchedIncidentId(incidentId);
       })
       .catch((err: unknown) => {
@@ -157,7 +155,6 @@ export default function AdminSafetyIncidentDetailsModal({
 
     setIsSaving(true);
     setSaveError('');
-    setSaveSuccess('');
 
     try {
       const updated = await updateAdminSafetyIncident(accessToken, incidentId, {
@@ -167,8 +164,8 @@ export default function AdminSafetyIncidentDetailsModal({
       setIncident(updated);
       setStatus(updated.status);
       setResolutionNote(updated.resolutionNote ?? '');
-      setSaveSuccess(ADMIN_SAFETY_MESSAGES.UPDATE_SUCCESS);
       onUpdated(updated);
+      onClose();
     } catch (err) {
       setSaveError(
         err instanceof Error
@@ -186,7 +183,7 @@ export default function AdminSafetyIncidentDetailsModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/75 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
       onClick={() => {
         if (!isSaving) onClose();
       }}
@@ -196,7 +193,7 @@ export default function AdminSafetyIncidentDetailsModal({
         aria-modal="true"
         aria-label="Safety incident details"
         onClick={(e) => e.stopPropagation()}
-        className="flex h-full w-full max-w-2xl flex-col border-l border-[#263044] bg-[#0c101a] shadow-2xl"
+        className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#263044] bg-[#0c101a] shadow-2xl"
       >
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#263044] bg-[#111722] px-5 py-4">
@@ -504,12 +501,6 @@ export default function AdminSafetyIncidentDetailsModal({
                   {saveError && (
                     <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
                       {saveError}
-                    </p>
-                  )}
-
-                  {saveSuccess && (
-                    <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
-                      {saveSuccess}
                     </p>
                   )}
 
