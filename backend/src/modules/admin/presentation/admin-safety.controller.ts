@@ -11,6 +11,8 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 
+import { API_ENDPOINTS } from '../../../common/constants/api-endpoints.constants';
+import { API_MESSAGES } from '../../../common/constants/message.constants';
 import { ApiResponseHelper } from '../../../common/helpers/api-response.helper';
 import type { ApiResponse } from '../../../common/interfaces/api-responce.interface';
 import { JwtAuthGuard } from '../../auth/presentation/guards/jwt-auth.guard';
@@ -39,7 +41,7 @@ interface AdminRequest extends Request {
   user: { sub: string; email?: string; role?: string };
 }
 
-@Controller('admin/safety/incidents')
+@Controller(API_ENDPOINTS.ADMIN.SAFETY_INCIDENTS)
 @UseGuards(JwtAuthGuard, AdminRoleGuard)
 export class AdminSafetyController {
   constructor(
@@ -68,11 +70,11 @@ export class AdminSafetyController {
         limit: result.limit,
         totalPages: result.totalPages,
       },
-      'Admin safety incidents retrieved successfully.',
+      API_MESSAGES.ADMIN.SAFETY_INCIDENTS_RETRIEVED_SUCCESS,
     );
   }
 
-  @Get(':incidentId')
+  @Get(API_ENDPOINTS.ADMIN.SAFETY_INCIDENT_BY_ID)
   async getIncidentDetails(
     @Param('incidentId') incidentId: string,
   ): Promise<ApiResponse<AdminSafetyIncidentResponseDto>> {
@@ -80,11 +82,11 @@ export class AdminSafetyController {
 
     return ApiResponseHelper.success(
       AdminSafetyIncidentMapper.toResponse(item),
-      'Safety incident details retrieved successfully.',
+      API_MESSAGES.ADMIN.SAFETY_INCIDENT_RETRIEVED_SUCCESS,
     );
   }
 
-  @Patch(':incidentId')
+  @Patch(API_ENDPOINTS.ADMIN.SAFETY_INCIDENT_BY_ID)
   async updateIncident(
     @Req() req: AdminRequest,
     @Param('incidentId') incidentId: string,
@@ -98,7 +100,7 @@ export class AdminSafetyController {
 
     return ApiResponseHelper.success(
       AdminSafetyIncidentMapper.toResponse(item),
-      'Safety incident updated successfully.',
+      API_MESSAGES.ADMIN.SAFETY_INCIDENT_UPDATED_SUCCESS,
     );
   }
 }
