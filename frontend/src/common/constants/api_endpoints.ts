@@ -51,6 +51,9 @@ export const API_ENDPOINTS = {
     UPDATE_RECURRING_RIDE_STATUS: (id: string) =>
       `/admin/recurring-rides/${encodeURIComponent(id)}/status`,
     RUN_RECURRING_GENERATION: '/admin/recurring-rides/run-generation',
+    SAFETY_INCIDENTS: '/admin/safety/incidents',
+    SAFETY_INCIDENT_BY_ID: (incidentId: string) =>
+      `/admin/safety/incidents/${encodeURIComponent(incidentId)}`,
   },
 
   RECURRING_RIDES: {
@@ -78,5 +81,13 @@ export const API_ENDPOINTS = {
       `/chat/conversations/${conversationId}/messages`,
     MARK_READ: (conversationId: string) =>
       `/chat/conversations/${conversationId}/read`,
+  },
+  SAFETY: {
+    SOS: '/safety/sos',
+    CONFIRM_SAFE: '/safety/confirm-safe',
+    REPORTS: '/safety/reports',
+    MY_INCIDENTS: '/safety/incidents/me',
+    INCIDENT_BY_ID: (incidentId: string) =>
+      `/safety/incidents/${encodeURIComponent(incidentId)}`,
   },
 } as const;

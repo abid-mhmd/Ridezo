@@ -51,6 +51,8 @@ import NotificationsPage from './features/notifications/pages/NotificationsPage'
 import AdminNotificationsPage from './features/admin/notifications/pages/AdminNotificationsPage';
 import LiveTripTrackingPage from './features/rides/pages/LiveTripTrackingPage';
 import ActiveTripPage from './features/rides/pages/ActiveTripPage';
+import SafetyCenterPage from './features/safety/pages/SafetyCenterPage';
+import AdminSafetyIncidentsPage from './features/admin/safety/pages/AdminSafetyIncidentsPage';
 
 function GoogleCallbackHandler({
   onLoginSuccess,
@@ -334,6 +336,12 @@ function App() {
                 <AdminNotificationsPage accessToken={adminAccessToken!} />
               }
             />
+            <Route
+              path="safety"
+              element={
+                <AdminSafetyIncidentsPage accessToken={adminAccessToken!} />
+              }
+            />
           </Route>
 
           {/* Regular user protected routes: Navbar + Sidebar + Footer */}
@@ -395,6 +403,11 @@ function App() {
             <Route
               path="/rides/:rideId/track"
               element={<LiveTripTrackingPage />}
+            />
+            <Route path="/safety" element={<SafetyCenterPage />} />
+            <Route
+              path="/rides/:rideId/safety"
+              element={<SafetyCenterPage />}
             />
             <Route path="/my-rides" element={<MyRidesPage />} />
             <Route path="/recurring-rides" element={<RecurringRidesPage />} />

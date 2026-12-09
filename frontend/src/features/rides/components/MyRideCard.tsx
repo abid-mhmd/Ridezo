@@ -3,8 +3,8 @@ import {
   AlertCircle,
   CheckCircle2,
   Eye,
-  Repeat,
   Navigation,
+  Repeat,
   ShieldCheck,
   Users,
 } from 'lucide-react';
@@ -29,7 +29,7 @@ function getStatusStyle(status: RideStatus): string {
     case 'full':
       return 'border-amber-500/20 bg-amber-500/10 text-amber-400';
     case 'started':
-      return 'border-blue-500/20 bg-blue-500/10 text-blue-400';
+      return 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300';
     case 'completed':
       return 'border-purple-500/20 bg-purple-500/10 text-purple-400';
     case 'cancelled':
@@ -90,6 +90,7 @@ export default function MyRideCard({
   const navigate = useNavigate();
 
   const isActiveRide = ride.status === 'scheduled' || ride.status === 'full';
+  const isTripLive = ride.status === 'started';
   const bookedSeats = ride.totalSeats - ride.availableSeats;
   const pendingCount = pendingBookings.length;
   const acceptedCount = acceptedBookings.length;
@@ -108,7 +109,13 @@ export default function MyRideCard({
   );
 
   return (
-    <article className="overflow-hidden rounded-2xl border border-[#252e3e] bg-[#111722] shadow-xl transition duration-200 hover:border-[#8b78ff]/40">
+    <article
+      className={`overflow-hidden rounded-2xl border bg-[#111722] shadow-xl transition duration-200 ${
+        isTripLive
+          ? 'border-emerald-500/45 hover:border-emerald-400/70'
+          : 'border-[#252e3e] hover:border-[#8b78ff]/40'
+      }`}
+    >
       <div className="space-y-4 p-4 sm:p-5">
         {/* Role & Status */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#252e3e] pb-3">
@@ -118,9 +125,12 @@ export default function MyRideCard({
             </span>
 
             <span
-              className={`rounded-full border px-2.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide ${getStatusStyle(ride.status)}`}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide ${getStatusStyle(ride.status)}`}
             >
-              {ride.status}
+              {isTripLive && (
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+              )}
+              {isTripLive ? 'Trip Live' : ride.status}
             </span>
 
             {ride.recurringRideId && (
@@ -345,23 +355,9 @@ export default function MyRideCard({
               <button
                 type="button"
                 onClick={() => onManageRequests(ride.id, 'pending')}
-                className="cursor-pointer rounded-xl bg-gradient-to-r from-[#8b78ff] to-[#ec4899] px-3.5 py-2 text-xs font-semibold text-white shadow-md transition hover:opacity-90"
+                className="cursor-pointer rounded-xl border border-amber-500/35 bg-amber-500/15 px-3.5 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25"
               >
-                Manage Requests ({pendingCount})
-              </button>
-            )}
-
-            {acceptedCount > 0 && (
-              <button
-                type="button"
-                onClick={() => onManageRequests(ride.id, 'accepted')}
-                className={`cursor-pointer rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
-                  pendingCount === 0
-                    ? 'bg-[#36e0c0] text-black shadow-md hover:bg-[#2bc2a1]'
-                    : 'border border-[#36e0c0]/30 bg-[#36e0c0]/10 text-[#36e0c0] hover:bg-[#36e0c0]/20'
-                }`}
-              >
-                View Bookings ({acceptedCount})
+                Requests ({pendingCount})
               </button>
             )}
 
@@ -369,36 +365,28 @@ export default function MyRideCard({
               <button
                 type="button"
                 onClick={() => navigate(`/rides/${ride.id}/active`)}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
-                  ride.status === 'started'
-                    ? 'bg-emerald-500 text-black shadow-md hover:bg-emerald-400'
-                    : 'bg-gradient-to-r from-[#8b5cf6] to-[#ec4899] text-white shadow-md hover:opacity-90'
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-md transition ${
+                  isTripLive
+                    ? 'bg-emerald-500 text-black hover:bg-emerald-400'
+                    : 'bg-gradient-to-r from-[#8b5cf6] to-[#ec4899] text-white hover:opacity-90'
                 }`}
               >
                 <Navigation size={13} />
-                {ride.status === 'started'
-                  ? 'Open Live Trip'
+                {isTripLive
+                  ? 'View Active Trip'
                   : ride.status === 'completed'
                     ? 'Trip Summary'
                     : 'Start Trip'}
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={() => navigate(`/rides/${ride.id}/host`)}
-              className="cursor-pointer rounded-xl border border-[#30394b] bg-[#161b27] px-3.5 py-2 text-xs font-medium text-[#c7cddd] transition hover:text-white"
-            >
-              Ride Details
-            </button>
-
-            {ride.status === 'scheduled' && (
+            {!isTripLive && (
               <button
                 type="button"
-                onClick={() => navigate(`/rides/${ride.id}/edit`)}
+                onClick={() => navigate(`/rides/${ride.id}/host`)}
                 className="cursor-pointer rounded-xl border border-[#30394b] bg-[#161b27] px-3.5 py-2 text-xs font-medium text-[#c7cddd] transition hover:text-white"
               >
-                Edit Ride
+                Manage Ride
               </button>
             )}
 
@@ -409,7 +397,7 @@ export default function MyRideCard({
                 onClick={() => onCancel(ride.id)}
                 className="cursor-pointer rounded-xl border border-red-500/20 bg-red-500/10 px-3.5 py-2 text-xs font-semibold text-red-300 transition hover:bg-red-500/20 disabled:opacity-50"
               >
-                {isCancelling ? 'Cancelling...' : 'Cancel Ride'}
+                {isCancelling ? 'Cancelling...' : 'Cancel'}
               </button>
             )}
           </div>

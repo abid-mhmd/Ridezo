@@ -1,3 +1,5 @@
+import type { RideStatus } from '../../rides/types/ride.types';
+
 export type BookingStatus =
   'pending' | 'accepted' | 'rejected' | 'cancelled' | 'completed';
 export type PassengerGender = 'male' | 'female' | 'other';
@@ -54,21 +56,18 @@ export interface Booking {
   rideId: string;
   passengerId: string;
   driverId: string;
-
   seatsRequested: number;
   pricePerSeat: number;
   totalPrice: number;
-
   passengerSnapshot?: BookingPassengerSnapshot;
   driverSnapshot: BookingDriverSnapshot;
   vehicleSnapshot: BookingVehicleSnapshot;
   rideSnapshot: BookingRideSnapshot;
   passengers?: BookingPassengerDetail[];
-
   message?: string;
+  rideStatus?: RideStatus;
   rejectionReason?: string;
   status: BookingStatus;
-
   createdAt: string;
   updatedAt: string;
 }

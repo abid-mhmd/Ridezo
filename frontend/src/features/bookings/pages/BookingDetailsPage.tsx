@@ -16,6 +16,7 @@ import {
   ExternalLink,
   Flag,
   Mail,
+  Navigation,
   Phone,
   IndianRupee,
   Route,
@@ -230,10 +231,21 @@ export default function BookingDetailsPage() {
     );
   }
 
+  const isTripLive =
+    booking.status === 'accepted' && booking.rideStatus === 'started';
+  const isTripCompleted =
+    booking.status === 'completed' || booking.rideStatus === 'completed';
   const canCancel =
     !isDriverView &&
+    !isTripLive &&
+    !isTripCompleted &&
     (booking.status === 'pending' || booking.status === 'accepted');
-  const canPay = !isDriverView && booking.status === 'accepted';
+  const canPay =
+    !isDriverView &&
+    booking.status === 'accepted' &&
+    !isTripLive &&
+    !isTripCompleted;
+
   const statusInfo = STATUS_STYLES[booking.status];
   const driverName = formatDriverName(
     booking.driverSnapshot?.firstName,
@@ -286,62 +298,29 @@ export default function BookingDetailsPage() {
               </button>
             </>
           ) : (
-            <>
-              {canPay && (
-                <button
-                  type="button"
-                  onClick={handleProceedToPayment}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#36e0c0] to-[#2bc2a1] px-4 py-2 text-xs font-bold text-black shadow-md transition hover:opacity-90"
-                >
-                  <CreditCard size={14} />
-                  Proceed to Payment (₹
-                  {booking.totalPrice.toLocaleString('en-IN')})
-                </button>
-              )}
-
-              {canCancel && (
-                <button
-                  type="button"
-                  disabled={isCancelling}
-                  onClick={() => void handleCancel()}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-300 transition hover:bg-red-500/20 disabled:opacity-50"
-                >
-                  <Ban size={14} />
-                  {isCancelling
-                    ? 'Cancelling...'
-                    : booking.status === 'pending'
-                      ? 'Cancel Request'
-                      : 'Cancel Booking'}
-                </button>
-              )}
-            </>
+            canCancel && (
+              <button
+                type="button"
+                disabled={isCancelling}
+                onClick={() => void handleCancel()}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-300 transition hover:bg-red-500/20 disabled:opacity-50"
+              >
+                <Ban size={14} />
+                {isCancelling
+                  ? 'Cancelling...'
+                  : booking.status === 'pending'
+                    ? 'Cancel Request'
+                    : 'Cancel Booking'}
+              </button>
+            )
           )}
         </div>
       </div>
 
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#252e3e] bg-[#111722] p-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#252e3e] bg-[#111722] p-5">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              disabled={openingKey === booking.id}
-              onClick={() =>
-                void startConversation({
-                  rideId: booking.rideId,
-                  participantId: isDriverView ? booking.passengerId : undefined,
-                  key: booking.id,
-                })
-              }
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#8b78ff]/40 bg-[#8b78ff]/15 px-3.5 py-2 text-xs font-semibold text-[#c7bfff] transition hover:bg-[#8b78ff]/25 disabled:opacity-50"
-            >
-              <MessageSquare size={13} />
-              {openingKey === booking.id
-                ? 'Opening...'
-                : isDriverView
-                  ? 'Message Passenger'
-                  : 'Message Driver'}
-            </button>
             <h1 className="text-xl font-bold sm:text-2xl">
               {booking.rideSnapshot.origin.name} →{' '}
               {booking.rideSnapshot.destination.name}
@@ -349,7 +328,7 @@ export default function BookingDetailsPage() {
             <span
               className={`rounded-full border px-3 py-1 text-xs font-medium ${statusInfo.badge}`}
             >
-              {statusInfo.label}
+              {isTripLive ? 'Trip Live' : statusInfo.label}
             </span>
             {isDriverView && (
               <span className="rounded-full border border-purple-500/30 bg-purple-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#b6a8ff]">
@@ -363,9 +342,30 @@ export default function BookingDetailsPage() {
           </p>
         </div>
 
-        <span className="rounded-lg bg-purple-500/10 px-3 py-1.5 text-xs font-medium text-purple-300">
-          {booking.seatsRequested} Seat{booking.seatsRequested > 1 ? 's' : ''}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-lg bg-purple-500/10 px-3 py-1.5 text-xs font-medium text-purple-300">
+            {booking.seatsRequested} Seat{booking.seatsRequested > 1 ? 's' : ''}
+          </span>
+          <button
+            type="button"
+            disabled={openingKey === booking.id}
+            onClick={() =>
+              void startConversation({
+                rideId: booking.rideId,
+                participantId: isDriverView ? booking.passengerId : undefined,
+                key: booking.id,
+              })
+            }
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#8b78ff]/40 bg-[#8b78ff]/15 px-3.5 py-2 text-xs font-semibold text-[#c7bfff] transition hover:bg-[#8b78ff]/25 disabled:opacity-50"
+          >
+            <MessageSquare size={13} />
+            {openingKey === booking.id
+              ? 'Opening...'
+              : isDriverView
+                ? 'Message Passenger'
+                : 'Message Driver'}
+          </button>
+        </div>
       </div>
 
       {paymentNotice && (
@@ -546,6 +546,7 @@ export default function BookingDetailsPage() {
               </div>
             </div>
           )}
+
           {booking.passengers && booking.passengers.length > 0 && (
             <>
               <div className="h-px bg-[#252e3e]" />
@@ -574,6 +575,7 @@ export default function BookingDetailsPage() {
               </div>
             </>
           )}
+
           <div className="h-px bg-[#252e3e]" />
 
           <div>
@@ -638,7 +640,7 @@ export default function BookingDetailsPage() {
           )}
         </div>
 
-        {/* Fare Summary */}
+        {/* Fare Summary — 1 Primary Action Based on Trip State */}
         <div className="space-y-4 rounded-2xl border border-[#252e3e] bg-[#111722] p-5 lg:col-span-2">
           <h3 className="font-semibold">
             {isDriverView ? 'Passenger Fare Summary' : 'Booking Summary'}
@@ -674,16 +676,17 @@ export default function BookingDetailsPage() {
                     ? 'This seat request is awaiting your approval.'
                     : 'Waiting for the driver to review your request.')}
                 {booking.status === 'accepted' &&
-                  (isDriverView
-                    ? 'You approved this booking. Seats are reserved for this passenger.'
-                    : 'Approved by driver. Ready for payment to lock in your confirmed ride.')}
+                  (isTripLive
+                    ? 'Your trip is currently live! Open Active Trip to view live progress and map tracking.'
+                    : isDriverView
+                      ? 'You approved this booking. Seats are reserved for this passenger.'
+                      : 'Approved by driver. Complete payment before departure to lock in your confirmed seat.')}
                 {booking.status === 'rejected' &&
                   (booking.rejectionReason ||
                     'This booking request was declined.')}
                 {booking.status === 'cancelled' &&
                   'This booking has been cancelled.'}
-                {booking.status === 'completed' &&
-                  'This journey has been completed.'}
+                {isTripCompleted && 'This journey has been completed.'}
               </p>
             </div>
           </div>
@@ -692,10 +695,32 @@ export default function BookingDetailsPage() {
             <button
               type="button"
               onClick={handleProceedToPayment}
-              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#8b78ff] to-[#ec4899] px-4 py-2.5 text-xs font-semibold text-white transition hover:opacity-90"
+              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#36e0c0] to-[#2bc2a1] px-4 py-2.5 text-xs font-bold text-black shadow-md transition hover:opacity-90"
             >
               <CreditCard size={14} />
-              Pay ₹{booking.totalPrice.toLocaleString('en-IN')}
+              Proceed to Payment (₹{booking.totalPrice.toLocaleString('en-IN')})
+            </button>
+          )}
+
+          {isTripLive && (
+            <button
+              type="button"
+              onClick={() => navigate(`/rides/${booking.rideId}/active`)}
+              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-bold text-black shadow-md transition hover:bg-emerald-400"
+            >
+              <Navigation size={14} />
+              Open Active Trip
+            </button>
+          )}
+
+          {isTripCompleted && (
+            <button
+              type="button"
+              onClick={() => navigate(`/rides/${booking.rideId}/active`)}
+              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#8b5cf6] to-[#ec4899] px-4 py-2.5 text-xs font-bold text-white transition hover:opacity-90"
+            >
+              <Navigation size={14} />
+              View Trip Summary
             </button>
           )}
 

@@ -1,3 +1,4 @@
+import { RideStatus } from '../../../rides/domain/enums/ride.enums';
 import { BookingStatus } from '../enums/booking.enums';
 
 export type PassengerGender = 'male' | 'female' | 'other';
@@ -69,6 +70,7 @@ export interface BookingEntity {
   rideSnapshot: BookingRideSnapshot;
   passengers: BookingPassengerDetail[];
   message?: string;
+  rideStatus?: RideStatus;
   rejectionReason?: string;
   status: BookingStatus;
   createdAt: Date;

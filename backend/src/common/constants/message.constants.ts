@@ -42,6 +42,11 @@ export const API_MESSAGES = {
       'Recurring ride schedule status updated successfully.',
     RECURRING_GENERATION_TRIGGERED_SUCCESS:
       'Recurring ride generation cycle completed.',
+    SAFETY_INCIDENTS_RETRIEVED_SUCCESS:
+      'Admin safety incidents retrieved successfully.',
+    SAFETY_INCIDENT_RETRIEVED_SUCCESS:
+      'Safety incident details retrieved successfully.',
+    SAFETY_INCIDENT_UPDATED_SUCCESS: 'Safety incident updated successfully.',
   },
 
   USERS: {

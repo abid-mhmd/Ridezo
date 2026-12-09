@@ -125,13 +125,14 @@ function BookingSuccessPage() {
           </h1>
 
           <p className="mt-3 text-gray-400">
-            We couldn't find your booking details. You can check your bookings
-            from My Rides.
+            We couldn&apos;t find your booking details. You can check your
+            bookings from My Rides.
           </p>
 
           <button
+            type="button"
             onClick={() => navigate('/my-rides')}
-            className="mt-6 rounded-xl bg-[#c45bea] px-6 py-3 font-medium text-white transition hover:bg-[#d276ef]"
+            className="mt-6 cursor-pointer rounded-xl bg-[#c45bea] px-6 py-3 font-medium text-white transition hover:bg-[#d276ef]"
           >
             Go to My Rides
           </button>
@@ -142,17 +143,15 @@ function BookingSuccessPage() {
 
   const status = STATUS_CONFIG[booking.status];
   const StatusIcon = status.icon;
-
   const departureDate = booking.rideSnapshot.departureTime;
 
   return (
     <div className="min-h-screen px-4 py-8 text-white sm:px-6 lg:px-8">
       <div className="mx-auto max-w-5xl space-y-6">
-        {/* ================= HEADER ================= */}
-
+        {/* HEADER */}
         <section className="text-center">
           <div
-            className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full ${status.background} ring-1 ring-white/10 shadow-lg`}
+            className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full ${status.background} shadow-lg ring-1 ring-white/10`}
           >
             <StatusIcon className={`h-7 w-7 ${status.color}`} />
           </div>
@@ -166,7 +165,6 @@ function BookingSuccessPage() {
           </p>
 
           {/* Status Badges */}
-
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             <span
               className={`rounded-full border px-3 py-1.5 text-xs font-medium ${status.border} ${status.background} ${status.color}`}
@@ -185,8 +183,7 @@ function BookingSuccessPage() {
           </div>
         </section>
 
-        {/* ================= YOUR TRIP ================= */}
-
+        {/* YOUR TRIP */}
         <section className="rounded-xl border border-[#283244] bg-[#111722] p-5">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <h2 className="flex items-center gap-2 font-semibold">
@@ -201,11 +198,9 @@ function BookingSuccessPage() {
 
           <div className="space-y-5">
             {/* Origin */}
-
             <div className="flex gap-4">
               <div className="flex flex-col items-center">
                 <div className="mt-1 h-3 w-3 rounded-full border-2 border-purple-400 bg-purple-400/20" />
-
                 <div className="min-h-10 w-px border-l border-dashed border-gray-600" />
               </div>
 
@@ -225,12 +220,10 @@ function BookingSuccessPage() {
             </div>
 
             {/* Stops */}
-
             {booking.rideSnapshot.stops.map((stop, index) => (
               <div key={`${stop.placeId}-${index}`} className="flex gap-4">
                 <div className="flex flex-col items-center">
                   <div className="mt-1 h-2.5 w-2.5 rounded-full border border-gray-500 bg-gray-700" />
-
                   <div className="min-h-10 w-px border-l border-dashed border-gray-600" />
                 </div>
 
@@ -247,7 +240,6 @@ function BookingSuccessPage() {
             ))}
 
             {/* Destination */}
-
             <div className="flex gap-4">
               <div className="mt-1 h-3 w-3 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.5)]" />
 
@@ -266,14 +258,11 @@ function BookingSuccessPage() {
           </div>
         </section>
 
-        {/* ================= DRIVER & BOOKING SUMMARY ================= */}
-
+        {/* DRIVER & BOOKING SUMMARY */}
         <section className="grid grid-cols-1 gap-5 lg:grid-cols-5">
           {/* Driver and Vehicle */}
-
           <div className="space-y-4 rounded-xl border border-[#283244] bg-[#111722] p-5 lg:col-span-3">
             {/* Driver */}
-
             <div className="flex items-center gap-3">
               {booking.driverSnapshot.profilePhoto ? (
                 <img
@@ -304,7 +293,6 @@ function BookingSuccessPage() {
             <div className="h-px bg-[#283244]" />
 
             {/* Vehicle */}
-
             <div>
               <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold">
                 <CarFront className="h-4 w-4 text-purple-400" />
@@ -354,7 +342,6 @@ function BookingSuccessPage() {
             </div>
 
             {/* Pickup Instructions */}
-
             {booking.rideSnapshot.pickupInstructions && (
               <div className="rounded-lg border border-purple-500/20 bg-purple-500/5 p-3">
                 <p className="text-xs font-medium text-purple-300">
@@ -368,7 +355,6 @@ function BookingSuccessPage() {
             )}
 
             {/* Passenger Message */}
-
             {booking.message && (
               <div className="rounded-lg border border-[#283244] bg-black/20 p-3">
                 <p className="text-xs font-medium text-gray-400">
@@ -381,7 +367,6 @@ function BookingSuccessPage() {
           </div>
 
           {/* Booking Summary */}
-
           <div className="rounded-xl border border-[#283244] bg-[#111722] p-5 lg:col-span-2">
             <div className="flex items-center justify-between">
               <h3 className="font-semibold">Booking Summary</h3>
@@ -436,10 +421,10 @@ function BookingSuccessPage() {
 
                   <p className={`text-xs ${status.color}`}>
                     {booking.status === 'pending' &&
-                      'Your booking request is waiting for driver approval. No payment is required now.'}
+                      'Your booking request is waiting for driver approval.'}
 
                     {booking.status === 'accepted' &&
-                      'Your booking has been accepted by the driver. Payment integration will be available in a future update.'}
+                      'Your seat is confirmed. You can track the live trip from My Rides once it starts.'}
 
                     {booking.status === 'rejected' &&
                       (booking.rejectionReason ||
@@ -457,8 +442,7 @@ function BookingSuccessPage() {
           </div>
         </section>
 
-        {/* ================= WHAT HAPPENS NEXT ================= */}
-
+        {/* WHAT HAPPENS NEXT */}
         <section className="rounded-xl border border-[#283244] bg-[#111722] p-5">
           <h2 className="mb-5 flex items-center gap-2 font-semibold">
             <Flag className="h-4 w-4 text-purple-400" />
@@ -514,8 +498,7 @@ function BookingSuccessPage() {
           </div>
         </section>
 
-        {/* ================= ACTION BUTTONS ================= */}
-
+        {/* ACTION BUTTONS */}
         <section className="flex flex-wrap justify-center gap-3">
           <Link
             to="/my-rides"
@@ -526,7 +509,7 @@ function BookingSuccessPage() {
           </Link>
 
           <Link
-            to="/home"
+            to="/dashboard"
             className="flex items-center gap-2 rounded-lg border border-[#283244] bg-[#151e2b] px-5 py-3 text-sm text-gray-300 transition hover:bg-[#202b3b]"
           >
             <MapPin className="h-4 w-4" />
@@ -534,8 +517,7 @@ function BookingSuccessPage() {
           </Link>
         </section>
 
-        {/* ================= SAFETY INFORMATION ================= */}
-
+        {/* SAFETY INFORMATION */}
         <section className="flex items-start gap-3 rounded-xl border border-purple-500/20 bg-purple-500/5 p-4">
           <div className="rounded-lg bg-purple-500/10 p-2">
             <ShieldCheck className="h-5 w-5 text-purple-400" />
@@ -547,8 +529,9 @@ function BookingSuccessPage() {
             </h3>
 
             <p className="mt-1 text-xs leading-5 text-gray-400">
-              Always verify your driver's and vehicle's details before starting
-              your journey. Share your trip details with someone you trust.
+              Always verify your driver&apos;s and vehicle&apos;s details before
+              starting your journey. Share your trip details with someone you
+              trust.
             </p>
           </div>
         </section>

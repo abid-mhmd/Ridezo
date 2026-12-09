@@ -8,6 +8,7 @@ import {
   RefreshCw,
   MessageSquare,
   Bell,
+  ShieldCheck,
   Sparkles,
   CarFront,
   Bookmark,
@@ -39,6 +40,7 @@ const navigationGroups = [
       { label: 'Recurring Rides', to: '/recurring-rides', icon: RefreshCw },
       { label: 'Messages', to: '/messages', icon: MessageSquare },
       { label: 'Notifications', to: '/notifications', icon: Bell },
+      { label: 'Safety Center', to: '/safety', icon: ShieldCheck },
       { label: 'AI Assistant', to: '/assistant', icon: Sparkles },
     ],
   },
@@ -140,7 +142,7 @@ export default function Sidebar({
 
                   return (
                     <NavLink
-                      key={item.to}
+                      key={item.label}
                       to={item.to}
                       onClick={() => setIsOpen(false)}
                       className={({ isActive }) =>

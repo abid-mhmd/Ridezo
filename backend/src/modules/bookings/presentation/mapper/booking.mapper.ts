@@ -17,6 +17,7 @@ export class BookingMapper {
       driverSnapshot: booking.driverSnapshot,
       vehicleSnapshot: booking.vehicleSnapshot,
       rideSnapshot: booking.rideSnapshot,
+      rideStatus: booking.rideStatus,
 
       message: booking.message,
       rejectionReason: booking.rejectionReason,

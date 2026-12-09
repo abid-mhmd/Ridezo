@@ -17,6 +17,7 @@ import { RecurringRidesModule } from './modules/recurring-rides/recurring-rides.
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { RealtimeModule } from './infrastructure/realtime/realtime.module';
 import { ChatModule } from './modules/chat/chat.module';
+import { SafetyModule } from './modules/safety/safety.module';
 
 @Module({
   imports: [
@@ -72,6 +73,7 @@ import { ChatModule } from './modules/chat/chat.module';
     RealtimeModule,
     NotificationsModule,
     ChatModule,
+    SafetyModule,
   ],
   controllers: [AppController],
   providers: [AppService],

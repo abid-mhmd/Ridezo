@@ -514,7 +514,7 @@ export default function ActiveTripPage() {
 
         {/* Right Sidebar */}
         <aside className="space-y-5 lg:col-span-4">
-          {/* Live Highway Map Card (Ref 1) */}
+          {/* Live Highway Map Card — Sole Gateway to /track */}
           <section className="rounded-2xl border border-fuchsia-500/30 bg-[#121626] p-4 shadow-xl">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
               GPS Live Telemetry
@@ -548,26 +548,6 @@ export default function ActiveTripPage() {
             </button>
           </section>
 
-          {/* Trip Messages */}
-          {!isDriver && (
-            <section className="rounded-2xl border border-[#252e3e] bg-[#111722] p-4 shadow-xl">
-              <h3 className="text-sm font-bold text-white">Trip Messages</h3>
-              <p className="mt-1 text-xs text-[#929bad]">
-                Coordinate pickup landmarks or arrival updates directly with{' '}
-                {ride.driver?.firstName ?? 'your driver'}.
-              </p>
-              <button
-                type="button"
-                disabled={openingKey === ride.id}
-                onClick={() => void startConversation({ rideId: ride.id })}
-                className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/15 bg-[#161b27] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-white/10 disabled:opacity-50"
-              >
-                <MessageSquare size={14} className="text-[#c084fc]" />
-                {openingKey === ride.id ? 'Opening Chat...' : 'Message Driver'}
-              </button>
-            </section>
-          )}
-
           {/* Trip Safety Center */}
           <section className="rounded-2xl border border-[#252e3e] bg-[#111722] p-4 shadow-xl">
             <h3 className="flex items-center gap-2 text-sm font-bold text-white">
@@ -580,11 +560,11 @@ export default function ActiveTripPage() {
             </div>
             <button
               type="button"
-              onClick={() => void handleShareTrip()}
-              className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/15 bg-[#0a0e18] px-4 py-2.5 text-xs font-semibold text-slate-200 transition hover:border-white/30 hover:text-white"
+              onClick={() => navigate(`/rides/${ride.id}/safety`)}
+              className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-rose-500/35 bg-rose-500/15 px-4 py-2.5 text-xs font-bold text-rose-200 transition hover:bg-rose-500/25"
             >
-              <Share2 size={14} />
-              {copiedLink ? 'Live Link Copied!' : 'Share Live Trip Link'}
+              <ShieldCheck size={14} />
+              Open Safety Center &amp; SOS
             </button>
           </section>
         </aside>

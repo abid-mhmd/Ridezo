@@ -51,6 +51,14 @@ import {
 } from '../notifications/application/interfaces/admin-notifications.use-case.interface';
 import { AdminListNotificationsUseCase } from '../notifications/application/use-cases/admin-list-notifications.use-case';
 import { SendAnnouncementUseCase } from '../notifications/application/use-cases/send-announcement.use-case';
+import { SafetyModule } from '../safety/safety.module';
+import { AdminSafetyController } from './presentation/admin-safety.controller';
+import { LIST_ADMIN_SAFETY_INCIDENTS_USE_CASE } from './application/interfaces/list-admin-safety-incidents.use-case.interface';
+import { ListAdminSafetyIncidentsUseCase } from './application/use-cases/list-admin-safety-incidents.use-case';
+import { GET_ADMIN_SAFETY_INCIDENT_DETAILS_USE_CASE } from './application/interfaces/get-admin-safety-incident-details.use-case.interface';
+import { GetAdminSafetyIncidentDetailsUseCase } from './application/use-cases/get-admin-safety-incident-details.use-case';
+import { UPDATE_ADMIN_SAFETY_INCIDENT_USE_CASE } from './application/interfaces/update-admin-safety-incident.use-case.interface';
+import { UpdateAdminSafetyIncidentUseCase } from './application/use-cases/update-admin-safety-incident.use-case';
 
 @Module({
   imports: [
@@ -62,6 +70,7 @@ import { SendAnnouncementUseCase } from '../notifications/application/use-cases/
     SecurityModule,
     RecurringRidesModule,
     NotificationsModule,
+    SafetyModule,
   ],
   controllers: [
     AdminAuthController,
@@ -71,6 +80,7 @@ import { SendAnnouncementUseCase } from '../notifications/application/use-cases/
     AdminVehiclesController,
     AdminRecurringRidesController,
     AdminNotificationsController,
+    AdminSafetyController,
   ],
   providers: [
     {
@@ -141,6 +151,18 @@ import { SendAnnouncementUseCase } from '../notifications/application/use-cases/
     {
       provide: SEND_ANNOUNCEMENT_USE_CASE,
       useClass: SendAnnouncementUseCase,
+    },
+    {
+      provide: LIST_ADMIN_SAFETY_INCIDENTS_USE_CASE,
+      useClass: ListAdminSafetyIncidentsUseCase,
+    },
+    {
+      provide: GET_ADMIN_SAFETY_INCIDENT_DETAILS_USE_CASE,
+      useClass: GetAdminSafetyIncidentDetailsUseCase,
+    },
+    {
+      provide: UPDATE_ADMIN_SAFETY_INCIDENT_USE_CASE,
+      useClass: UpdateAdminSafetyIncidentUseCase,
     },
   ],
 })

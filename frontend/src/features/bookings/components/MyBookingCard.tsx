@@ -2,10 +2,9 @@ import { useNavigate } from 'react-router-dom';
 import {
   CalendarDays,
   CarFront,
-  CreditCard,
+  Navigation,
   ShieldCheck,
   UserRound,
-  Phone,
 } from 'lucide-react';
 
 import type { Booking, BookingStatus } from '../types/booking-types';
@@ -18,7 +17,6 @@ interface MyBookingCardProps {
 
 function formatDepartureTime(value: string): string {
   const date = new Date(value);
-
   if (Number.isNaN(date.getTime())) {
     return 'Date unavailable';
   }
@@ -36,19 +34,14 @@ function getBookingStatusStyle(status: BookingStatus): string {
   switch (status) {
     case 'pending':
       return 'border-amber-500/20 bg-amber-500/10 text-amber-400';
-
     case 'accepted':
       return 'border-[#36e0c0]/20 bg-[#36e0c0]/10 text-[#36e0c0]';
-
     case 'rejected':
       return 'border-red-500/20 bg-red-500/10 text-red-400';
-
     case 'cancelled':
       return 'border-gray-500/20 bg-gray-500/10 text-gray-400';
-
     case 'completed':
       return 'border-purple-500/20 bg-purple-500/10 text-purple-400';
-
     default:
       return 'border-gray-500/20 bg-gray-500/10 text-gray-400';
   }
@@ -71,6 +64,15 @@ export default function MyBookingCard({
 }: MyBookingCardProps) {
   const navigate = useNavigate();
 
+  const isTripLive =
+    booking.status === 'accepted' && booking.rideStatus === 'started';
+  const isTripCompleted =
+    booking.status === 'completed' || booking.rideStatus === 'completed';
+  const canCancelBooking =
+    !isTripLive &&
+    !isTripCompleted &&
+    (booking.status === 'pending' || booking.status === 'accepted');
+
   const driverName = formatDriverName(
     booking.driverSnapshot?.firstName,
     booking.driverSnapshot?.lastName,
@@ -84,7 +86,13 @@ export default function MyBookingCard({
     .join(' ');
 
   return (
-    <article className="overflow-hidden rounded-2xl border border-[#252e3e] bg-[#111722] shadow-xl transition duration-200 hover:border-[#36e0c0]/40">
+    <article
+      className={`overflow-hidden rounded-2xl border bg-[#111722] shadow-xl transition duration-200 ${
+        isTripLive
+          ? 'border-emerald-500/45 hover:border-emerald-400/70'
+          : 'border-[#252e3e] hover:border-[#36e0c0]/40'
+      }`}
+    >
       <div className="space-y-4 p-4 sm:p-5">
         {/* Role & Booking Status */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#252e3e] pb-3">
@@ -98,6 +106,13 @@ export default function MyBookingCard({
             >
               {booking.status}
             </span>
+
+            {isTripLive && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-300">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+                Trip Live
+              </span>
+            )}
           </div>
 
           <span className="font-mono text-[10px] text-[#929bad]">
@@ -105,7 +120,7 @@ export default function MyBookingCard({
           </span>
         </div>
 
-        {/* Route Information */}
+        {/* Route & Summary */}
         <div className="grid grid-cols-1 items-center gap-4 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-8">
             <div className="flex items-start gap-3">
@@ -136,84 +151,69 @@ export default function MyBookingCard({
               </div>
             </div>
 
-            {/* Driver Information */}
-            <div className="rounded-xl border border-[#252e3e] bg-[#080b12] p-3">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  {booking.driverSnapshot?.profilePhoto ? (
-                    <img
-                      src={booking.driverSnapshot.profilePhoto}
-                      alt={driverName}
-                      className="h-11 w-11 rounded-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#8b78ff]/15 text-[#b6a8ff]">
-                      <UserRound size={20} />
-                    </div>
-                  )}
-
-                  <div>
-                    <p className="text-[10px] text-[#929bad]">Your Driver</p>
-                    <p className="text-xs font-bold text-white">{driverName}</p>
+            {/* Driver & Vehicle */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="flex items-center gap-3 rounded-xl border border-[#252e3e] bg-[#080b12] p-3">
+                {booking.driverSnapshot?.profilePhoto ? (
+                  <img
+                    src={booking.driverSnapshot.profilePhoto}
+                    alt={driverName}
+                    className="h-10 w-10 rounded-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#8b78ff]/15 text-[#b6a8ff]">
+                    <UserRound size={18} />
                   </div>
-                </div>
-
-                {booking.driverSnapshot?.phone && (
-                  <a
-                    href={`tel:${booking.driverSnapshot.phone}`}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#36e0c0]/25 bg-[#36e0c0]/10 px-2.5 py-1.5 text-[11px] font-semibold text-[#36e0c0] transition hover:bg-[#36e0c0]/20"
-                  >
-                    <Phone size={12} />
-                    {booking.driverSnapshot.phone}
-                  </a>
                 )}
-              </div>
-            </div>
 
-            {/* Vehicle Information */}
-            <div className="flex items-center gap-3 rounded-xl border border-[#252e3e] bg-[#080b12] p-3">
-              {booking.vehicleSnapshot?.vehiclePhoto ? (
-                <img
-                  src={booking.vehicleSnapshot.vehiclePhoto}
-                  alt={vehicleName || 'Vehicle'}
-                  className="h-12 w-16 rounded-lg object-cover"
-                />
-              ) : (
-                <div className="flex h-12 w-16 items-center justify-center rounded-lg bg-[#8b78ff]/15 text-[#b6a8ff]">
-                  <CarFront size={22} />
+                <div className="min-w-0">
+                  <p className="text-[10px] text-[#929bad]">Your Driver</p>
+                  <p className="truncate text-xs font-bold text-white">
+                    {driverName}
+                  </p>
                 </div>
-              )}
+              </div>
 
-              <div>
-                <p className="text-xs font-bold text-white">
-                  {vehicleName || 'Vehicle information unavailable'}
-                </p>
-                <p className="text-[10px] text-[#929bad]">
-                  {booking.vehicleSnapshot?.year} ·{' '}
-                  {booking.vehicleSnapshot?.color}
-                </p>
-                <p className="text-[10px] text-[#929bad]">
-                  {booking.vehicleSnapshot?.registrationNumber}
-                </p>
+              <div className="flex items-center gap-3 rounded-xl border border-[#252e3e] bg-[#080b12] p-3">
+                {booking.vehicleSnapshot?.vehiclePhoto ? (
+                  <img
+                    src={booking.vehicleSnapshot.vehiclePhoto}
+                    alt={vehicleName || 'Vehicle'}
+                    className="h-10 w-14 rounded-lg object-cover"
+                  />
+                ) : (
+                  <div className="flex h-10 w-14 items-center justify-center rounded-lg bg-[#8b78ff]/15 text-[#b6a8ff]">
+                    <CarFront size={20} />
+                  </div>
+                )}
+
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-bold text-white">
+                    {vehicleName || 'Vehicle unavailable'}
+                  </p>
+                  <p className="truncate text-[10px] text-[#929bad]">
+                    {booking.vehicleSnapshot?.registrationNumber}
+                  </p>
+                </div>
               </div>
             </div>
 
-            {/* Booking Status Information */}
+            {/* Trip Status Note */}
             <div className="rounded-xl border border-[#252e3e] bg-[#080b12] p-3">
-              <p className="text-xs font-bold text-white">
-                Booking Information
-              </p>
+              <p className="text-xs font-bold text-white">Trip Status</p>
               <p className="mt-1 text-[10px] text-[#929bad]">
                 {booking.status === 'pending' &&
                   'Your booking request is waiting for driver approval.'}
                 {booking.status === 'accepted' &&
-                  'Your booking request has been accepted. Complete payment to finalize.'}
+                  !isTripLive &&
+                  'Your seat is confirmed. Open booking details to review or complete payment before departure.'}
+                {isTripLive &&
+                  'Your driver has started the trip! Open Active Trip to view live progress, map tracking, and safety tools.'}
                 {booking.status === 'rejected' &&
                   'Your booking request was rejected by the driver.'}
                 {booking.status === 'cancelled' &&
                   'This booking has been cancelled.'}
-                {booking.status === 'completed' &&
-                  'This journey has been completed.'}
+                {isTripCompleted && 'This journey has been completed.'}
               </p>
 
               {booking.rejectionReason && booking.status === 'rejected' && (
@@ -242,79 +242,78 @@ export default function MyBookingCard({
             </div>
 
             <div className="flex justify-between text-[#929bad]">
-              <span>Seats Requested</span>
+              <span>Seats</span>
               <span className="font-medium text-white">
                 {booking.seatsRequested}
               </span>
             </div>
 
             <div className="flex justify-between text-[#929bad]">
-              <span>Price Per Seat</span>
+              <span>Price / Seat</span>
               <span className="font-medium text-white">
                 ₹{booking.pricePerSeat}
               </span>
             </div>
 
             <div className="flex justify-between text-[#929bad]">
-              <span>Booking Status</span>
+              <span>Status</span>
               <span className="font-semibold capitalize text-white">
-                {booking.status}
+                {isTripLive ? 'Live · In Transit' : booking.status}
               </span>
             </div>
 
             <div className="border-t border-[#252e3e] pt-3">
               <div className="flex items-center justify-between">
-                <span className="text-[#929bad]">Total Amount</span>
+                <span className="text-[#929bad]">Total Fare</span>
                 <span className="text-lg font-bold text-[#36e0c0]">
                   ₹{booking.totalPrice}
                 </span>
               </div>
             </div>
-
-            {booking.status === 'accepted' && (
-              <button
-                type="button"
-                onClick={() => navigate(`/bookings/${booking.id}`)}
-                className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#36e0c0] px-3 py-2 text-xs font-bold text-black transition hover:bg-[#2bc2a1]"
-              >
-                <CreditCard size={13} />
-                Proceed to Payment
-              </button>
-            )}
           </div>
         </div>
 
-        {/* Footer */}
+        {/* Footer — Smart Single Destination Routing */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#252e3e] pt-3 text-xs">
           <span className="flex items-center gap-1.5 text-[10px] text-[#36e0c0]">
             <ShieldCheck size={13} />
-            Booking Information
+            Verified Booking
           </span>
 
-          <div className="flex items-center gap-2">
-            {(booking.status === 'pending' || booking.status === 'accepted') &&
-              onCancel && (
-                <button
-                  type="button"
-                  disabled={isCancelling}
-                  onClick={() => onCancel(booking.id)}
-                  className="cursor-pointer rounded-xl border border-red-500/20 bg-red-500/10 px-3.5 py-2 text-xs font-semibold text-red-300 transition hover:bg-red-500/20 disabled:opacity-50"
-                >
-                  {isCancelling
-                    ? 'Cancelling...'
-                    : booking.status === 'pending'
-                      ? 'Cancel Request'
-                      : 'Cancel Booking'}
-                </button>
-              )}
+          <div className="flex flex-wrap items-center gap-2">
+            {canCancelBooking && onCancel && (
+              <button
+                type="button"
+                disabled={isCancelling}
+                onClick={() => onCancel(booking.id)}
+                className="cursor-pointer rounded-xl border border-red-500/20 bg-red-500/10 px-3.5 py-2 text-xs font-semibold text-red-300 transition hover:bg-red-500/20 disabled:opacity-50"
+              >
+                {isCancelling
+                  ? 'Cancelling...'
+                  : booking.status === 'pending'
+                    ? 'Cancel Request'
+                    : 'Cancel Booking'}
+              </button>
+            )}
 
-            <button
-              type="button"
-              onClick={() => navigate(`/bookings/${booking.id}`)}
-              className="cursor-pointer rounded-xl border border-[#30394b] bg-[#161b27] px-3.5 py-2 text-xs font-medium text-[#c7cddd] transition hover:text-white"
-            >
-              View Booking Details
-            </button>
+            {isTripLive ? (
+              <button
+                type="button"
+                onClick={() => navigate(`/rides/${booking.rideId}/active`)}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-black shadow-md transition hover:bg-emerald-400"
+              >
+                <Navigation size={13} />
+                View Active Trip
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => navigate(`/bookings/${booking.id}`)}
+                className="cursor-pointer rounded-xl border border-[#30394b] bg-[#161b27] px-4 py-2 text-xs font-semibold text-white transition hover:border-[#8b78ff]/50 hover:bg-[#1e2636]"
+              >
+                View Details
+              </button>
+            )}
           </div>
         </div>
       </div>
