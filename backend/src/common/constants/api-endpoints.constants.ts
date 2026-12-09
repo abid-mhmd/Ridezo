@@ -46,5 +46,7 @@ export const API_ENDPOINTS = {
     RECURRING_RIDE_BY_ID: ':id',
     RECURRING_RIDE_STATUS: ':id/status',
     RUN_RECURRING_GENERATION: 'run-generation',
+    SAFETY_INCIDENTS: '/admin/safety/incidents',
+    SAFETY_INCIDENT_BY_ID: ':incidentId',
   },
 } as const;
