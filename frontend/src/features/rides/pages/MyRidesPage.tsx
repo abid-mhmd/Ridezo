@@ -17,9 +17,11 @@ import {
   getDriverBookingRequests,
   cancelBooking,
 } from '../../bookings/api/booking.api';
+import { getMyRecurringSubscriptions } from '../../recurring-rides/api/recurring-ride.api';
 
 import type { Ride } from '../types/ride.types';
 import type { Booking } from '../../bookings/types/booking-types';
+import type { RecurringSubscription } from '../../recurring-rides/types/recurring-ride.types';
 
 import MyRideCard from '../components/MyRideCard';
 import MyBookingCard from '../../bookings/components/MyBookingCard';
@@ -48,6 +50,9 @@ export default function MyRidesPage() {
   const [rides, setRides] = useState<Ride[]>([]);
   const [myBookings, setMyBookings] = useState<Booking[]>([]);
   const [receivedRequests, setReceivedRequests] = useState<Booking[]>([]);
+  const [recurringSubs, setRecurringSubs] = useState<RecurringSubscription[]>(
+    [],
+  );
 
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('all');
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('all');
@@ -89,7 +94,7 @@ export default function MyRidesPage() {
           search: appliedSearch,
         };
 
-        const [rideResult, bookingResult, requestResult] =
+        const [rideResult, bookingResult, requestResult, recurringSubResult] =
           await Promise.allSettled([
             roleFilter === 'riding'
               ? Promise.resolve({ rides: [], totalPages: 1 })
@@ -100,6 +105,9 @@ export default function MyRidesPage() {
             roleFilter === 'riding'
               ? Promise.resolve({ bookings: [] })
               : getDriverBookingRequests(1, 50),
+            roleFilter === 'driving'
+              ? Promise.resolve([])
+              : getMyRecurringSubscriptions(),
           ]);
 
         if (!isMounted) return;
@@ -134,10 +142,18 @@ export default function MyRidesPage() {
           'requests',
           'data',
         ]);
+        const nextRecurringSubs =
+          recurringSubResult.status === 'fulfilled' &&
+          Array.isArray(recurringSubResult.value)
+            ? recurringSubResult.value.filter(
+                (sub) => sub.status === 'pending' || sub.status === 'approved',
+              )
+            : [];
 
         setRides(nextRides);
         setMyBookings(nextBookings);
         setReceivedRequests(nextRequests);
+        setRecurringSubs(nextRecurringSubs);
         setTotalPages(
           Math.max(
             1,
@@ -243,7 +259,8 @@ export default function MyRidesPage() {
     [receivedRequests],
   );
 
-  const hasVisibleActivities = rides.length > 0 || myBookings.length > 0;
+  const hasVisibleActivities =
+    rides.length > 0 || myBookings.length > 0 || recurringSubs.length > 0;
 
   return (
     <div className="mx-auto min-h-[70vh] max-w-7xl space-y-6 pb-16 font-sans text-gray-100">
@@ -441,6 +458,34 @@ export default function MyRidesPage() {
       {/* Rides & Bookings List */}
       {!isLoading && !error && hasVisibleActivities && (
         <section className="space-y-4">
+          {recurringSubs.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#36e0c0]/30 bg-[#36e0c0]/10 p-4">
+              <div className="flex items-center gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#36e0c0]/15 text-[#36e0c0]">
+                  <Repeat size={17} />
+                </span>
+                <div>
+                  <p className="text-xs font-bold text-white">
+                    You have {recurringSubs.length} active/pending recurring
+                    booking{recurringSubs.length === 1 ? '' : 's'}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[#c7cddd]">
+                    View your selected commute days, driver approval status, and
+                    schedule details.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => navigate('/recurring-rides?tab=bookings')}
+                className="cursor-pointer rounded-xl bg-[#36e0c0] px-4 py-2 text-xs font-bold text-black transition hover:bg-[#2bc2a1]"
+              >
+                View Recurring Bookings
+              </button>
+            </div>
+          )}
+
           {rides.map((ride) => (
             <MyRideCard
               key={ride.id}
