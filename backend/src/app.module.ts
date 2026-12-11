@@ -50,6 +50,8 @@ import { SafetyModule } from './modules/safety/safety.module';
         CLOUDINARY_CLOUD_NAME: Joi.string().required(),
         CLOUDINARY_API_KEY: Joi.string().required(),
         CLOUDINARY_API_SECRET: Joi.string().required(),
+        RAZORPAY_KEY_ID: Joi.string().trim().required(),
+        RAZORPAY_KEY_SECRET: Joi.string().trim().required(),
       }),
     }),
     MongooseModule.forRootAsync({
