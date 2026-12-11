@@ -12,7 +12,6 @@ export interface CreateGatewayOrderResult {
   amountInSubunits: number;
   currency: string;
   keyId: string;
-  sandboxMode: boolean;
 }
 
 export interface VerifyGatewayPaymentInput {
@@ -41,5 +40,4 @@ export interface IPaymentGateway {
     input: RefundGatewayPaymentInput,
   ): Promise<RefundGatewayPaymentResult>;
   getPublicKey(): string;
-  isSandboxMode(): boolean;
 }
