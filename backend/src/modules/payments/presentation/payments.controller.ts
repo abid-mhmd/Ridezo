@@ -131,7 +131,7 @@ export class PaymentsController {
       PAYMENT_MESSAGES.BOOKING_PAYMENT_RETRIEVED,
     );
   }
-  
+
   @Post(PAYMENT_ENDPOINTS.REQUEST_REFUND)
   @HttpCode(HttpStatus.OK)
   async requestRefund(
