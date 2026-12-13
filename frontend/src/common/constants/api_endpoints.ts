@@ -54,6 +54,12 @@ export const API_ENDPOINTS = {
     SAFETY_INCIDENTS: '/admin/safety/incidents',
     SAFETY_INCIDENT_BY_ID: (incidentId: string) =>
       `/admin/safety/incidents/${encodeURIComponent(incidentId)}`,
+    PAYMENTS: '/admin/payments',
+    PAYMENT_SUMMARY: '/admin/payments/summary',
+    PAYMENT_BY_ID: (paymentId: string) =>
+      `/admin/payments/${encodeURIComponent(paymentId)}`,
+    PROCESS_PAYMENT_REFUND: (paymentId: string) =>
+      `/admin/payments/${encodeURIComponent(paymentId)}/refund`,
   },
 
   RECURRING_RIDES: {
@@ -89,5 +95,14 @@ export const API_ENDPOINTS = {
     MY_INCIDENTS: '/safety/incidents/me',
     INCIDENT_BY_ID: (incidentId: string) =>
       `/safety/incidents/${encodeURIComponent(incidentId)}`,
+  },
+  PAYMENTS: {
+    CREATE_ORDER: '/payments/orders',
+    VERIFY: '/payments/verify',
+    MY_PAYMENTS: '/payments/my',
+    BY_BOOKING: (bookingId: string) =>
+      `/payments/booking/${encodeURIComponent(bookingId)}`,
+    REQUEST_REFUND: (paymentId: string) =>
+      `/payments/${encodeURIComponent(paymentId)}/refund-request`,
   },
 } as const;
