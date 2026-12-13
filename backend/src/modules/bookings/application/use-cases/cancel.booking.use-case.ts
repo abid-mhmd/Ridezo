@@ -18,20 +18,33 @@ import type { BookingEntity } from '../../domain/entities/booking.entity';
 import type { ICancelBookingUseCase } from '../interfaces/cancel-booking.use-case.interface';
 import {
   CREATE_NOTIFICATION_USE_CASE,
-  ICreateNotificationUseCase,
+  type ICreateNotificationUseCase,
 } from '../../../notifications/application/interfaces/create-notification.use-case.interface';
 import {
   NotificationCategory,
   NotificationType,
 } from '../../../notifications/domain/enums/notificaiton.enums';
+import {
+  PAYMENT_REPOSITORY,
+  type IPaymentRepository,
+} from '../../../payments/domain/repositories/payment.repository';
+import {
+  PaymentStatus,
+  RefundStatus,
+} from '../../../payments/domain/enums/peymens.enums';
 
 @Injectable()
 export class CancelBookingUseCase implements ICancelBookingUseCase {
   constructor(
     @Inject(BOOKING_REPOSITORY)
-    private readonly bookingRepository: IBookingRepository,
+    private readonly _bookingRepository: IBookingRepository,
+
     @Inject(RIDE_REPOSITORY)
-    private readonly rideRepository: IRideRepository,
+    private readonly _rideRepository: IRideRepository,
+
+    @Inject(PAYMENT_REPOSITORY)
+    private readonly _paymentRepository: IPaymentRepository,
+
     @Inject(CREATE_NOTIFICATION_USE_CASE)
     private readonly _createNotificationUseCase: ICreateNotificationUseCase,
   ) {}
@@ -40,7 +53,7 @@ export class CancelBookingUseCase implements ICancelBookingUseCase {
     bookingId: string,
     passengerId: string,
   ): Promise<BookingEntity> {
-    const booking = await this.bookingRepository.findById(bookingId);
+    const booking = await this._bookingRepository.findById(bookingId);
 
     if (!booking) {
       throw new NotFoundException('Booking not found.');
@@ -57,7 +70,7 @@ export class CancelBookingUseCase implements ICancelBookingUseCase {
       throw new BadRequestException('This booking can no longer be cancelled.');
     }
 
-    const updated = await this.bookingRepository.updateStatus(
+    const updated = await this._bookingRepository.updateStatus(
       booking.id,
       booking.status,
       { status: BookingStatus.CANCELLED },
@@ -70,11 +83,47 @@ export class CancelBookingUseCase implements ICancelBookingUseCase {
     }
 
     // Atomically restore seats to the ride
-    await this.rideRepository.releaseSeats(
+    await this._rideRepository.releaseSeats(
       booking.rideId,
       booking.seatsRequested,
     );
+
     const routeLabel = `${booking.rideSnapshot.origin.name.split(',')[0]} → ${booking.rideSnapshot.destination.name.split(',')[0]}`;
+
+    // Automatically open a refund request if this booking was already paid
+    const paidPayment = await this._paymentRepository.findPaidByBookingId(
+      booking.id,
+    );
+
+    if (
+      paidPayment &&
+      paidPayment.status === PaymentStatus.PAID &&
+      paidPayment.refund.status === RefundStatus.NONE
+    ) {
+      await this._paymentRepository.requestRefund(paidPayment.id, {
+        amount: paidPayment.amount,
+        reason: 'Booking cancelled by passenger.',
+        requestedBy: passengerId,
+        requestedAt: new Date(),
+      });
+
+      void this._createNotificationUseCase
+        .execute({
+          recipientId: passengerId,
+          actorId: passengerId,
+          category: NotificationCategory.PAYMENT,
+          type: NotificationType.PAYMENT_UPDATE,
+          title: 'Refund Request Initiated',
+          body: `Your booking for ${routeLabel} was cancelled. A refund request of ₹${paidPayment.amount.toLocaleString('en-IN')} has been sent for admin approval.`,
+          metadata: {
+            rideId: booking.rideId,
+            bookingId: booking.id,
+            routeLabel,
+            actionUrl: `/bookings/${booking.id}`,
+          },
+        })
+        .catch(() => undefined);
+    }
 
     void this._createNotificationUseCase
       .execute({

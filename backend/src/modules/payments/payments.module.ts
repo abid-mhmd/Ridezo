@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { SecurityModule } from '../../infrastructure/redis/security/security.module';
 import { BookingsModule } from '../bookings/bookings.module';
@@ -36,6 +36,7 @@ import { PaymentsController } from './presentation/payments.controller';
     UsersModule,
     SecurityModule,
     NotificationsModule,
+    forwardRef(() => BookingsModule),
   ],
   controllers: [PaymentsController],
   providers: [

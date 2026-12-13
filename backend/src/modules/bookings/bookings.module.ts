@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { BOOKING_REPOSITORY } from './domain/repositories/booking.repository';
 import { MongooseBookingRepository } from './infrastructure/persistence/mongoose/mongoose.booking.repostiory';
@@ -22,6 +22,7 @@ import { CancelBookingUseCase } from './application/use-cases/cancel.booking.use
 import { RESPOND_TO_BOOKING_REQUEST_USE_CASE } from './application/interfaces/respond-to-booking-request.use-case.interface';
 import { RespondToBookingRequestUseCase } from './application/use-cases/respond-to-booking-request.use-case';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { PaymentsModule } from '../payments/payments.module';
 
 @Module({
   imports: [
@@ -36,6 +37,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
     VehiclesModule,
     SecurityModule,
     NotificationsModule,
+    forwardRef(() => PaymentsModule),
   ],
   controllers: [BookingsController],
   providers: [

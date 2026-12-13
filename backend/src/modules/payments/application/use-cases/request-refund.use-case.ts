@@ -22,6 +22,11 @@ import {
 } from '../../domain/repositories/payment.repository';
 import type { RequestRefundDto } from '../dto/request-refund.dto';
 import type { IRequestRefundUseCase } from '../interfaces/request-refund.use-case.interface';
+import {
+  BOOKING_REPOSITORY,
+  IBookingRepository,
+} from '../../../bookings/domain/repositories/booking.repository';
+import { BookingStatus } from '../../../bookings/domain/enums/booking.enums';
 
 @Injectable()
 export class RequestRefundUseCase implements IRequestRefundUseCase {
@@ -30,6 +35,8 @@ export class RequestRefundUseCase implements IRequestRefundUseCase {
     private readonly _paymentRepository: IPaymentRepository,
     @Inject(CREATE_NOTIFICATION_USE_CASE)
     private readonly _createNotificationUseCase: ICreateNotificationUseCase,
+    @Inject(BOOKING_REPOSITORY)
+    private readonly _bookingRepository: IBookingRepository,
   ) {}
 
   async execute(
@@ -58,6 +65,16 @@ export class RequestRefundUseCase implements IRequestRefundUseCase {
     if (payment.refund.status !== RefundStatus.NONE) {
       throw new ConflictException(
         'A refund request already exists for this payment.',
+      );
+    }
+    const booking = await this._bookingRepository.findById(payment.bookingId);
+    if (
+      booking &&
+      booking.status !== BookingStatus.CANCELLED &&
+      booking.status !== BookingStatus.COMPLETED
+    ) {
+      throw new BadRequestException(
+        'Please cancel your booking first to automatically initiate a refund.',
       );
     }
 
