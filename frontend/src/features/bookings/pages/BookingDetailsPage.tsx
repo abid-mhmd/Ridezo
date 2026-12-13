@@ -8,17 +8,20 @@ import {
 import {
   ArrowLeft,
   Ban,
-  MessageSquare,
   CarFront,
   CheckCircle2,
   Clock3,
   CreditCard,
   ExternalLink,
   Flag,
+  IndianRupee,
+  LoaderCircle,
   Mail,
+  MessageSquare,
   Navigation,
   Phone,
-  IndianRupee,
+  Receipt,
+  RotateCcw,
   Route,
   ShieldCheck,
   UserRound,
@@ -26,9 +29,21 @@ import {
 } from 'lucide-react';
 
 import LoadingState from '../../../components/LoadingState';
+import { useStartConversation } from '../../chat/hooks/useStartConversation';
+import {
+  createPaymentOrder,
+  getBookingPayment,
+  verifyPayment,
+} from '../../payments/api/payment.api';
+import {
+  PaymentStatusBadge,
+  RefundStatusBadge,
+} from '../../payments/components/PaymentStatusBadge';
+import RefundRequestModal from '../../payments/components/RefundRequestModal';
+import type { Payment } from '../../payments/types/payment.types';
+import { openRazorpayCheckout } from '../../payments/utils/razorpay-checkout.util';
 import { cancelBooking, getBookingById } from '../api/booking.api';
 import type { Booking, BookingStatus } from '../types/booking-types';
-import { useStartConversation } from '../../chat/hooks/useStartConversation';
 
 type BookingWithOptionalId = Booking & { _id?: string };
 
@@ -121,13 +136,15 @@ export default function BookingDetailsPage() {
   const [booking, setBooking] = useState<Booking | null>(
     stateBooking ? { ...stateBooking, id: bookingId } : null,
   );
+  const [payment, setPayment] = useState<Payment | null>(null);
   const [fetchedForId, setFetchedForId] = useState<string>(
     stateBooking && bookingId ? bookingId : '',
   );
   const [fetchError, setFetchError] = useState('');
   const [actionError, setActionError] = useState('');
-  const [paymentNotice, setPaymentNotice] = useState('');
   const [isCancelling, setIsCancelling] = useState(false);
+  const [isPaying, setIsPaying] = useState(false);
+  const [showRefundModal, setShowRefundModal] = useState(false);
 
   const isLoading =
     Boolean(bookingId) && !stateBooking && fetchedForId !== bookingId;
@@ -142,15 +159,19 @@ export default function BookingDetailsPage() {
 
     let isActive = true;
 
-    async function fetchBooking() {
+    async function fetchBookingAndPayment() {
       try {
         setFetchError('');
-        const data = (await getBookingById(bookingId)) as BookingWithOptionalId;
+        const [data, bookingPayment] = await Promise.all([
+          getBookingById(bookingId) as Promise<BookingWithOptionalId>,
+          getBookingPayment(bookingId).catch(() => null),
+        ]);
         if (!isActive) return;
 
         const resolvedId =
           getCleanId(data?.id) || getCleanId(data?._id) || bookingId;
         setBooking({ ...data, id: resolvedId });
+        setPayment(bookingPayment);
         setFetchedForId(bookingId);
       } catch (err: unknown) {
         if (!isActive) return;
@@ -163,7 +184,7 @@ export default function BookingDetailsPage() {
       }
     }
 
-    void fetchBooking();
+    void fetchBookingAndPayment();
 
     return () => {
       isActive = false;
@@ -191,7 +212,6 @@ export default function BookingDetailsPage() {
 
     setIsCancelling(true);
     setActionError('');
-    setPaymentNotice('');
 
     try {
       const updated = await cancelBooking(targetId);
@@ -205,11 +225,57 @@ export default function BookingDetailsPage() {
     }
   };
 
-  const handleProceedToPayment = () => {
-    if (!booking || isDriverView) return;
-    setPaymentNotice(
-      `Payment for #${booking.id.slice(-8).toUpperCase()} (₹${booking.totalPrice.toLocaleString('en-IN')}) will connect to the payment gateway in the next phase.`,
-    );
+  const handleProceedToPayment = async () => {
+    if (!booking || isDriverView || isPaying) return;
+
+    setIsPaying(true);
+    setActionError('');
+
+    try {
+      const orderResponse = await createPaymentOrder(booking.id);
+      const { checkout } = orderResponse;
+
+      const checkoutResult = await openRazorpayCheckout({
+        keyId: checkout.keyId,
+        orderId: checkout.orderId,
+        amountInSubunits: checkout.amountInSubunits,
+        currency: checkout.currency,
+        description: `${booking.rideSnapshot.origin.name} → ${booking.rideSnapshot.destination.name}`,
+        prefill: {
+          name: [
+            booking.passengerSnapshot?.firstName,
+            booking.passengerSnapshot?.lastName,
+          ]
+            .filter(Boolean)
+            .join(' '),
+          email: booking.passengerSnapshot?.email,
+          contact: booking.passengerSnapshot?.phone,
+        },
+        notes: {
+          bookingId: booking.id,
+          rideId: booking.rideId,
+        },
+      });
+
+      const verifiedPayment = await verifyPayment({
+        orderId: checkoutResult.orderId,
+        paymentId: checkoutResult.paymentId,
+        signature: checkoutResult.signature,
+      });
+
+      setPayment(verifiedPayment);
+      navigate(`/payments/status?bookingId=${encodeURIComponent(booking.id)}`, {
+        state: { payment: verifiedPayment, bookingId: booking.id },
+      });
+    } catch (err: unknown) {
+      setActionError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to complete payment. Please try again.',
+      );
+    } finally {
+      setIsPaying(false);
+    }
   };
 
   if (isLoading) {
@@ -235,6 +301,8 @@ export default function BookingDetailsPage() {
     booking.status === 'accepted' && booking.rideStatus === 'started';
   const isTripCompleted =
     booking.status === 'completed' || booking.rideStatus === 'completed';
+  const isPaid = payment?.status === 'paid';
+  const isRefunded = payment?.status === 'refunded';
   const canCancel =
     !isDriverView &&
     !isTripLive &&
@@ -242,9 +310,11 @@ export default function BookingDetailsPage() {
     (booking.status === 'pending' || booking.status === 'accepted');
   const canPay =
     !isDriverView &&
-    booking.status === 'accepted' &&
-    !isTripLive &&
-    !isTripCompleted;
+    (booking.status === 'accepted' || booking.status === 'completed') &&
+    !isPaid &&
+    !isRefunded;
+  const canRequestRefund =
+    !isDriverView && isPaid && payment?.refund.status === 'none';
 
   const statusInfo = STATUS_STYLES[booking.status];
   const driverName = formatDriverName(
@@ -330,6 +400,8 @@ export default function BookingDetailsPage() {
             >
               {isTripLive ? 'Trip Live' : statusInfo.label}
             </span>
+            {payment && <PaymentStatusBadge status={payment.status} />}
+            {payment && <RefundStatusBadge status={payment.refund.status} />}
             {isDriverView && (
               <span className="rounded-full border border-purple-500/30 bg-purple-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#b6a8ff]">
                 Host View
@@ -367,12 +439,6 @@ export default function BookingDetailsPage() {
           </button>
         </div>
       </div>
-
-      {paymentNotice && (
-        <div className="rounded-xl border border-[#36e0c0]/30 bg-[#36e0c0]/10 p-3.5 text-xs text-[#36e0c0]">
-          {paymentNotice}
-        </div>
-      )}
 
       {actionError && (
         <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-3.5 text-xs text-red-300">
@@ -640,11 +706,14 @@ export default function BookingDetailsPage() {
           )}
         </div>
 
-        {/* Fare Summary — 1 Primary Action Based on Trip State */}
+        {/* Fare & Payment Summary */}
         <div className="space-y-4 rounded-2xl border border-[#252e3e] bg-[#111722] p-5 lg:col-span-2">
-          <h3 className="font-semibold">
-            {isDriverView ? 'Passenger Fare Summary' : 'Booking Summary'}
-          </h3>
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="font-semibold">
+              {isDriverView ? 'Passenger Fare Summary' : 'Booking Summary'}
+            </h3>
+            {payment && <PaymentStatusBadge status={payment.status} />}
+          </div>
 
           <div className="space-y-3 text-xs">
             <div className="flex justify-between">
@@ -679,27 +748,93 @@ export default function BookingDetailsPage() {
                   (isTripLive
                     ? 'Your trip is currently live! Open Active Trip to view live progress and map tracking.'
                     : isDriverView
-                      ? 'You approved this booking. Seats are reserved for this passenger.'
-                      : 'Approved by driver. Complete payment before departure to lock in your confirmed seat.')}
+                      ? isPaid
+                        ? 'Booking approved and paid by the passenger.'
+                        : 'You approved this booking. Awaiting passenger payment.'
+                      : isPaid
+                        ? 'Payment verified! Your seat is confirmed and locked in.'
+                        : 'Approved by driver. Complete payment before departure to lock in your confirmed seat.')}
                 {booking.status === 'rejected' &&
                   (booking.rejectionReason ||
                     'This booking request was declined.')}
                 {booking.status === 'cancelled' &&
                   'This booking has been cancelled.'}
-                {isTripCompleted && 'This journey has been completed.'}
+                {isTripCompleted &&
+                  (isPaid
+                    ? 'This journey is completed and your payment receipt is ready.'
+                    : 'This journey has been completed.')}
               </p>
             </div>
           </div>
 
+          {payment && (
+            <div className="space-y-2 rounded-xl border border-[#252e3e] bg-[#080b12] p-3 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-[#929bad]">Receipt</span>
+                <span className="font-mono text-white">{payment.receipt}</span>
+              </div>
+              {payment.gatewayPaymentId && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[#929bad]">Payment ID</span>
+                  <span className="truncate font-mono text-[11px] text-[#36e0c0]">
+                    {payment.gatewayPaymentId}
+                  </span>
+                </div>
+              )}
+              {payment.refund.status !== 'none' && (
+                <div className="flex items-center justify-between pt-1">
+                  <span className="text-[#929bad]">Refund</span>
+                  <RefundStatusBadge status={payment.refund.status} />
+                </div>
+              )}
+            </div>
+          )}
+
           {canPay && (
             <button
               type="button"
-              onClick={handleProceedToPayment}
-              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#36e0c0] to-[#2bc2a1] px-4 py-2.5 text-xs font-bold text-black shadow-md transition hover:opacity-90"
+              disabled={isPaying}
+              onClick={() => void handleProceedToPayment()}
+              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#36e0c0] to-[#2bc2a1] px-4 py-2.5 text-xs font-bold text-black shadow-md transition hover:opacity-90 disabled:opacity-50"
             >
-              <CreditCard size={14} />
-              Proceed to Payment (₹{booking.totalPrice.toLocaleString('en-IN')})
+              {isPaying ? (
+                <LoaderCircle size={14} className="animate-spin" />
+              ) : (
+                <CreditCard size={14} />
+              )}
+              {isPaying
+                ? 'Opening Razorpay Checkout...'
+                : `Pay Now (₹${booking.totalPrice.toLocaleString('en-IN')})`}
             </button>
+          )}
+
+          {payment && (isPaid || isRefunded) && (
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  navigate(
+                    `/payments/status?bookingId=${encodeURIComponent(booking.id)}`,
+                    { state: { payment, bookingId: booking.id } },
+                  )
+                }
+                className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#252e3e] bg-[#080b12] px-3 py-2 text-xs font-semibold text-[#c7cddd] transition hover:text-white"
+              >
+                <Receipt size={13} />
+                View Receipt
+              </button>
+
+              {canRequestRefund && (
+                <button
+                  type="button"
+                  onClick={() => setShowRefundModal(true)}
+                  className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/20"
+                >
+                  <RotateCcw size={13} />
+                  Request Refund
+                </button>
+              )}
+            </div>
           )}
 
           {isTripLive && (
@@ -720,7 +855,7 @@ export default function BookingDetailsPage() {
               className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#8b5cf6] to-[#ec4899] px-4 py-2.5 text-xs font-bold text-white transition hover:opacity-90"
             >
               <Navigation size={14} />
-              View Trip Summary
+              View Completed Trip Summary
             </button>
           )}
 
@@ -734,6 +869,14 @@ export default function BookingDetailsPage() {
           </div>
         </div>
       </section>
+
+      {showRefundModal && payment && (
+        <RefundRequestModal
+          payment={payment}
+          onClose={() => setShowRefundModal(false)}
+          onSubmitted={(updated) => setPayment(updated)}
+        />
+      )}
     </div>
   );
 }
