@@ -9,6 +9,7 @@ import {
   Bell,
   ChevronDown,
   UserRound,
+  CreditCard,
   ShieldCheck,
   LogOut,
 } from 'lucide-react';
@@ -21,6 +22,7 @@ const navigationItems = [
   { label: 'Offer a Ride', to: '/rides/create' },
   { label: 'My Rides', to: '/my-rides' },
   { label: 'Recurring Rides', to: '/recurring-rides' },
+  { label: 'Payments', to: '/payments' },
   { label: 'Safety', to: '/safety' },
 ];
 
@@ -82,6 +84,11 @@ export default function Navbar({
   const handleProfileClick = () => {
     setIsProfileMenuOpen(false);
     navigate('/profile');
+  };
+
+  const handlePaymentsClick = () => {
+    setIsProfileMenuOpen(false);
+    navigate('/payments');
   };
 
   const handleSafetyClick = () => {
@@ -246,6 +253,17 @@ export default function Navbar({
                 >
                   <UserRound size={16} className="text-[#b6a8ff]" />
                   My Profile
+                </button>
+
+                {/* Payments */}
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={handlePaymentsClick}
+                  className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left text-xs text-[#c7cddd] transition hover:bg-[#1b2230] hover:text-white"
+                >
+                  <CreditCard size={16} className="text-[#8b78ff]" />
+                  Payments &amp; Refunds
                 </button>
 
                 {/* Safety Center */}

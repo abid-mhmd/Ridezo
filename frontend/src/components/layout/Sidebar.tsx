@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   Sparkles,
   CarFront,
+  CreditCard,
   Bookmark,
   Radio,
   UserRound,
@@ -48,6 +49,7 @@ const navigationGroups = [
     title: 'Manage',
     items: [
       { label: 'Vehicles', to: '/vehicles', icon: CarFront },
+      { label: 'Payments', to: '/payments', icon: CreditCard },
       { label: 'Saved Rides', to: '/saved-rides', icon: Bookmark },
       { label: 'Ride Alerts', to: '/ride-alerts', icon: Radio },
     ],
