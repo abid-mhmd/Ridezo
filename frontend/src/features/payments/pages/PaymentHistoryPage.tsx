@@ -7,8 +7,6 @@ import {
   CreditCard,
   ExternalLink,
   IndianRupee,
-  Receipt,
-  RefreshCw,
   RotateCcw,
 } from 'lucide-react';
 import EmptyState from '../../../components/EmptyState';
@@ -52,7 +50,6 @@ export default function PaymentHistoryPage() {
   const [roleTab, setRoleTab] = useState<RoleTab>('all');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('');
   const [page, setPage] = useState(1);
-  const [refreshKey, setRefreshKey] = useState(0);
 
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
@@ -104,7 +101,7 @@ export default function PaymentHistoryPage() {
     return () => {
       isActive = false;
     };
-  }, [page, roleTab, statusFilter, refreshKey]);
+  }, [page, roleTab, statusFilter]);
 
   const handleRefundSubmitted = (updated: Payment) => {
     setPayments((prev) =>
@@ -115,24 +112,13 @@ export default function PaymentHistoryPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-16 font-sans text-white">
       {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            Payments &amp; Refunds
-          </h1>
-          <p className="mt-1 text-xs text-[#929bad]">
-            Track ride payments, receipts, driver earnings, and refund requests.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setRefreshKey((k) => k + 1)}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#252e3e] bg-[#111722] px-3.5 py-2 text-xs font-medium text-[#c7cddd] transition hover:text-white"
-        >
-          <RefreshCw size={13} />
-          Refresh
-        </button>
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+          Payments &amp; Refunds
+        </h1>
+        <p className="mt-1 text-xs text-[#929bad]">
+          Track ride payments, receipts, driver earnings, and refund requests.
+        </p>
       </div>
 
       {/* Filters */}
@@ -325,19 +311,6 @@ export default function PaymentHistoryPage() {
                   <button
                     type="button"
                     onClick={() =>
-                      navigate('/payments/status', {
-                        state: { payment: item, bookingId: item.bookingId },
-                      })
-                    }
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#252e3e] bg-[#080b12] px-3.5 py-2 text-xs font-medium text-[#c7cddd] transition hover:text-white"
-                  >
-                    <Receipt size={13} />
-                    View Receipt
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() =>
                       navigate(
                         `/bookings/${item.bookingId}${isIncoming ? '?role=driver' : ''}`,
                       )
@@ -345,7 +318,7 @@ export default function PaymentHistoryPage() {
                     className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#8b78ff]/35 bg-[#8b78ff]/15 px-3.5 py-2 text-xs font-semibold text-[#c7bfff] transition hover:bg-[#8b78ff]/25"
                   >
                     <ExternalLink size={13} />
-                    View Booking
+                    View Booking Details
                   </button>
                 </div>
               </article>
