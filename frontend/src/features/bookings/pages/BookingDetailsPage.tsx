@@ -20,7 +20,6 @@ import {
   MessageSquare,
   Navigation,
   Phone,
-  Receipt,
   RotateCcw,
   Route,
   ShieldCheck,
@@ -98,6 +97,19 @@ function formatTime(value: string) {
   });
 }
 
+function formatDateTime(value: string | null) {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 function formatDriverName(firstName?: string, lastName?: string): string {
   const parts = [firstName, lastName]
     .map((part) =>
@@ -142,6 +154,7 @@ export default function BookingDetailsPage() {
   );
   const [fetchError, setFetchError] = useState('');
   const [actionError, setActionError] = useState('');
+  const [paymentSuccessMessage, setPaymentSuccessMessage] = useState('');
   const [isCancelling, setIsCancelling] = useState(false);
   const [isPaying, setIsPaying] = useState(false);
   const [showRefundModal, setShowRefundModal] = useState(false);
@@ -212,6 +225,7 @@ export default function BookingDetailsPage() {
 
     setIsCancelling(true);
     setActionError('');
+    setPaymentSuccessMessage('');
 
     try {
       const updated = await cancelBooking(targetId);
@@ -230,6 +244,7 @@ export default function BookingDetailsPage() {
 
     setIsPaying(true);
     setActionError('');
+    setPaymentSuccessMessage('');
 
     try {
       const orderResponse = await createPaymentOrder(booking.id);
@@ -264,9 +279,9 @@ export default function BookingDetailsPage() {
       });
 
       setPayment(verifiedPayment);
-      navigate(`/payments/status?bookingId=${encodeURIComponent(booking.id)}`, {
-        state: { payment: verifiedPayment, bookingId: booking.id },
-      });
+      setPaymentSuccessMessage(
+        `Payment of ₹${verifiedPayment.amount.toLocaleString('en-IN')} verified successfully.`,
+      );
     } catch (err: unknown) {
       setActionError(
         err instanceof Error
@@ -371,7 +386,7 @@ export default function BookingDetailsPage() {
             canCancel && (
               <button
                 type="button"
-                disabled={isCancelling}
+                disabled={isCancelling || isPaying}
                 onClick={() => void handleCancel()}
                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-300 transition hover:bg-red-500/20 disabled:opacity-50"
               >
@@ -439,6 +454,12 @@ export default function BookingDetailsPage() {
           </button>
         </div>
       </div>
+
+      {paymentSuccessMessage && (
+        <div className="rounded-xl border border-[#36e0c0]/30 bg-[#36e0c0]/10 p-3.5 text-xs text-[#36e0c0]">
+          {paymentSuccessMessage}
+        </div>
+      )}
 
       {actionError && (
         <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-3.5 text-xs text-red-300">
@@ -706,7 +727,7 @@ export default function BookingDetailsPage() {
           )}
         </div>
 
-        {/* Fare & Payment Summary */}
+        {/* Fare, Payment & Refund Summary */}
         <div className="space-y-4 rounded-2xl border border-[#252e3e] bg-[#111722] p-5 lg:col-span-2">
           <div className="flex items-center justify-between gap-2">
             <h3 className="font-semibold">
@@ -761,7 +782,7 @@ export default function BookingDetailsPage() {
                   'This booking has been cancelled.'}
                 {isTripCompleted &&
                   (isPaid
-                    ? 'This journey is completed and your payment receipt is ready.'
+                    ? 'This journey is completed and your payment has been verified.'
                     : 'This journey has been completed.')}
               </p>
             </div>
@@ -769,9 +790,17 @@ export default function BookingDetailsPage() {
 
           {payment && (
             <div className="space-y-2 rounded-xl border border-[#252e3e] bg-[#080b12] p-3 text-xs">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-[#929bad]">Receipt</span>
-                <span className="font-mono text-white">{payment.receipt}</span>
+                <span className="truncate font-mono text-white">
+                  {payment.receipt}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[#929bad]">Order ID</span>
+                <span className="truncate font-mono text-[11px] text-[#c7cddd]">
+                  {payment.gatewayOrderId}
+                </span>
               </div>
               {payment.gatewayPaymentId && (
                 <div className="flex items-center justify-between gap-2">
@@ -781,10 +810,49 @@ export default function BookingDetailsPage() {
                   </span>
                 </div>
               )}
+              {payment.paidAt && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[#929bad]">Paid At</span>
+                  <span className="text-[#c7cddd]">
+                    {formatDateTime(payment.paidAt)}
+                  </span>
+                </div>
+              )}
+              {payment.status === 'failed' && payment.failureReason && (
+                <p className="border-t border-[#252e3e] pt-2 text-[11px] text-red-300">
+                  Reason: {payment.failureReason}
+                </p>
+              )}
               {payment.refund.status !== 'none' && (
-                <div className="flex items-center justify-between pt-1">
-                  <span className="text-[#929bad]">Refund</span>
-                  <RefundStatusBadge status={payment.refund.status} />
+                <div className="space-y-1.5 border-t border-[#252e3e] pt-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#929bad]">Refund Status</span>
+                    <RefundStatusBadge status={payment.refund.status} />
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#929bad]">Refund Amount</span>
+                    <span className="font-semibold text-white">
+                      ₹{payment.refund.amount.toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                  {payment.refund.gatewayRefundId && (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[#929bad]">Refund ID</span>
+                      <span className="truncate font-mono text-[11px] text-purple-300">
+                        {payment.refund.gatewayRefundId}
+                      </span>
+                    </div>
+                  )}
+                  {payment.refund.reason && (
+                    <p className="text-[11px] text-[#c7cddd]">
+                      Reason: {payment.refund.reason}
+                    </p>
+                  )}
+                  {payment.refund.adminNote && (
+                    <p className="text-[11px] text-[#929bad]">
+                      Admin Note: {payment.refund.adminNote}
+                    </p>
+                  )}
                 </div>
               )}
             </div>
@@ -808,33 +876,15 @@ export default function BookingDetailsPage() {
             </button>
           )}
 
-          {payment && (isPaid || isRefunded) && (
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  navigate(
-                    `/payments/status?bookingId=${encodeURIComponent(booking.id)}`,
-                    { state: { payment, bookingId: booking.id } },
-                  )
-                }
-                className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#252e3e] bg-[#080b12] px-3 py-2 text-xs font-semibold text-[#c7cddd] transition hover:text-white"
-              >
-                <Receipt size={13} />
-                View Receipt
-              </button>
-
-              {canRequestRefund && (
-                <button
-                  type="button"
-                  onClick={() => setShowRefundModal(true)}
-                  className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/20"
-                >
-                  <RotateCcw size={13} />
-                  Request Refund
-                </button>
-              )}
-            </div>
+          {canRequestRefund && (
+            <button
+              type="button"
+              onClick={() => setShowRefundModal(true)}
+              className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/20"
+            >
+              <RotateCcw size={13} />
+              Request Refund
+            </button>
           )}
 
           {isTripLive && (
@@ -874,7 +924,12 @@ export default function BookingDetailsPage() {
         <RefundRequestModal
           payment={payment}
           onClose={() => setShowRefundModal(false)}
-          onSubmitted={(updated) => setPayment(updated)}
+          onSubmitted={(updated) => {
+            setPayment(updated);
+            setPaymentSuccessMessage(
+              'Refund request submitted successfully. Our admin team will review it shortly.',
+            );
+          }}
         />
       )}
     </div>
