@@ -18,6 +18,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { RealtimeModule } from './infrastructure/realtime/realtime.module';
 import { ChatModule } from './modules/chat/chat.module';
 import { SafetyModule } from './modules/safety/safety.module';
+import { PaymentsModule } from './modules/payments/payments.module';
 
 @Module({
   imports: [
@@ -76,6 +77,7 @@ import { SafetyModule } from './modules/safety/safety.module';
     NotificationsModule,
     ChatModule,
     SafetyModule,
+    PaymentsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
