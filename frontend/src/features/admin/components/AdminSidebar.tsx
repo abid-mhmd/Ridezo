@@ -9,7 +9,7 @@ import {
   FiNavigation,
   FiRepeat,
 } from 'react-icons/fi';
-import { Bell, ShieldAlert } from 'lucide-react';
+import { Bell, ShieldAlert, CreditCard } from 'lucide-react';
 
 interface AdminSidebarProps {
   isMobileOpen: boolean;
@@ -52,6 +52,11 @@ const navigationItems = [
     label: 'Safety & Incidents',
     path: '/admin/safety',
     icon: <ShieldAlert size={17} className="shrink-0" />,
+  },
+  {
+    label: 'Payments & Refunds',
+    path: '/admin/payments',
+    icon: <CreditCard size={17} className="shrink-0" />,
   },
 ];
 

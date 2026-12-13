@@ -54,6 +54,7 @@ import ActiveTripPage from './features/rides/pages/ActiveTripPage';
 import SafetyCenterPage from './features/safety/pages/SafetyCenterPage';
 import AdminSafetyIncidentsPage from './features/admin/safety/pages/AdminSafetyIncidentsPage';
 import PaymentHistoryPage from './features/payments/pages/PaymentHistoryPage';
+import AdminPaymentsPage from './features/admin/payments/pages/AdminPaymentsPage';
 
 function GoogleCallbackHandler({
   onLoginSuccess,
@@ -342,6 +343,10 @@ function App() {
               element={
                 <AdminSafetyIncidentsPage accessToken={adminAccessToken!} />
               }
+            />
+            <Route
+              path="payments"
+              element={<AdminPaymentsPage accessToken={adminAccessToken!} />}
             />
           </Route>
 
