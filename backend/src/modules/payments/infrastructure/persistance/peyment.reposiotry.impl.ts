@@ -169,6 +169,7 @@ export class PaymentRepositoryImpl
 
     return doc ? this._toEntity(doc) : null;
   }
+
   async updateRefundResult(
     paymentId: string,
     data: {
