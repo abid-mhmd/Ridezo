@@ -1,10 +1,8 @@
 import { AlertCircle, CheckCircle2, Clock3, RotateCcw } from 'lucide-react';
-import AdminSummaryCard from '../../components/common/AdminSummaryCard';
 import type { AdminPaymentSummary } from '../types/admin-payment.types';
 
 interface AdminPaymentSummaryCardsProps {
   summary: AdminPaymentSummary;
-  isInitialLoading?: boolean;
 }
 
 function formatInr(amount: number): string {
@@ -13,53 +11,67 @@ function formatInr(amount: number): string {
 
 export default function AdminPaymentSummaryCards({
   summary,
-  isInitialLoading = false,
 }: AdminPaymentSummaryCardsProps) {
+  const cards = [
+    {
+      label: 'Pending Payments',
+      value: summary.pendingCount,
+      sub: `${summary.totalTransactions} total orders logged`,
+      topBar: 'border-t-amber-400',
+      iconColor: 'text-amber-400',
+      Icon: Clock3,
+    },
+    {
+      label: 'Successful Payments',
+      value: summary.paidCount,
+      sub: `${formatInr(summary.grossRevenue)} gross · ${formatInr(summary.netRevenue)} net`,
+      topBar: 'border-t-[#36e0c0]',
+      iconColor: 'text-[#36e0c0]',
+      Icon: CheckCircle2,
+    },
+    {
+      label: 'Failed Payments',
+      value: summary.failedCount,
+      sub: 'Signature mismatch or gateway timeout',
+      topBar: 'border-t-rose-400',
+      iconColor: 'text-rose-400',
+      Icon: AlertCircle,
+    },
+    {
+      label: 'Refunds & Requests',
+      value: summary.pendingRefundRequests + summary.refundedCount,
+      sub: `${summary.pendingRefundRequests} pending review · ${summary.refundedCount} processed (${formatInr(summary.totalRefundedAmount)})`,
+      topBar: 'border-t-[#C37DF5]',
+      iconColor: 'text-[#C37DF5]',
+      Icon: RotateCcw,
+    },
+  ];
+
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <AdminSummaryCard
-        title="Pending payments"
-        value={
-          isInitialLoading ? '—' : summary.pendingCount.toLocaleString('en-IN')
-        }
-        description={`${summary.totalTransactions.toLocaleString('en-IN')} total orders logged`}
-        icon={<Clock3 size={18} />}
-        iconClassName="bg-amber-500/10 text-amber-400"
-      />
+    <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+      {cards.map((card) => {
+        const Icon = card.Icon;
+        return (
+          <div
+            key={card.label}
+            className={`rounded-2xl border border-[#263044] border-t-2 ${card.topBar} bg-[#111722] p-4 shadow-lg`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#929bad]">
+                {card.label}
+              </p>
+              <Icon size={15} className={card.iconColor} />
+            </div>
 
-      <AdminSummaryCard
-        title="Successful payments"
-        value={
-          isInitialLoading ? '—' : summary.paidCount.toLocaleString('en-IN')
-        }
-        description={`${formatInr(summary.grossRevenue)} gross · ${formatInr(summary.netRevenue)} net`}
-        icon={<CheckCircle2 size={18} />}
-        iconClassName="bg-[#34D399]/10 text-[#34D399]"
-      />
-
-      <AdminSummaryCard
-        title="Failed payments"
-        value={
-          isInitialLoading ? '—' : summary.failedCount.toLocaleString('en-IN')
-        }
-        description="Signature mismatch or gateway timeout"
-        icon={<AlertCircle size={18} />}
-        iconClassName="bg-red-500/10 text-red-400"
-      />
-
-      <AdminSummaryCard
-        title="Refunds & requests"
-        value={
-          isInitialLoading
-            ? '—'
-            : (
-                summary.pendingRefundRequests + summary.refundedCount
-              ).toLocaleString('en-IN')
-        }
-        description={`${summary.pendingRefundRequests} pending · ${summary.refundedCount} processed (${formatInr(summary.totalRefundedAmount)})`}
-        icon={<RotateCcw size={18} />}
-        iconClassName="bg-[#C37DF5]/10 text-[#C37DF5]"
-      />
+            <p className="mt-2.5 text-2xl font-bold tracking-tight text-white">
+              {card.value}
+            </p>
+            <p className="mt-1 text-[11px] leading-relaxed text-[#707B8F]">
+              {card.sub}
+            </p>
+          </div>
+        );
+      })}
     </div>
   );
 }

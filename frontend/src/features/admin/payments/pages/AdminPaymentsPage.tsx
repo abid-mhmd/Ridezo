@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react';
-import { FiEye } from 'react-icons/fi';
+import {
+  FiAlertCircle,
+  FiCheckCircle,
+  FiClock,
+  FiEye,
+  FiRotateCcw,
+} from 'react-icons/fi';
 
 import Pagination from '../../../../components/layout/Pagination';
 import UserAvatar from '../../../../components/UserAvatar';
@@ -13,13 +19,13 @@ import type {
 } from '../../../payments/types/payment.types';
 import AdminPageHeader from '../../components/common/AdminPageHeader';
 import AdminSearchBar from '../../components/common/AdminSearchBar';
+import AdminSummaryCard from '../../components/common/AdminSummaryCard';
 import AdminTableContainer from '../../components/common/AdminTableContainer';
 import {
   getAdminPayments,
   getAdminPaymentSummary,
 } from '../api/admin-payments.api';
 import AdminPaymentDetailsModal from '../components/AdminPaymentDetailsModal';
-import AdminPaymentSummaryCards from '../components/AdminPaymentSummaryCards';
 import type {
   AdminPayment,
   AdminPaymentSummary,
@@ -58,6 +64,10 @@ function formatDate(value: string): string {
   }).format(date);
 }
 
+function formatInr(amount: number): string {
+  return `₹${amount.toLocaleString('en-IN')}`;
+}
+
 function formatUserName(
   user: AdminPaymentUser | null,
   fallbackId: string,
@@ -89,6 +99,7 @@ export default function AdminPaymentsPage({
 
   const queryKey = `${page}|${search}|${statusFilter}|${refundFilter}|${refreshKey}`;
   const isLoading = loadedKey !== queryKey;
+  const isInitialLoading = isLoading && !loadedKey;
 
   useEffect(() => {
     let isActive = true;
@@ -154,10 +165,53 @@ export default function AdminPaymentsPage({
       />
 
       {/* Summary cards */}
-      <AdminPaymentSummaryCards
-        summary={summary}
-        isInitialLoading={isLoading && !loadedKey}
-      />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <AdminSummaryCard
+          title="Pending payments"
+          value={
+            isInitialLoading
+              ? '—'
+              : summary.pendingCount.toLocaleString('en-IN')
+          }
+          description={`${summary.totalTransactions.toLocaleString('en-IN')} total orders logged`}
+          icon={<FiClock size={18} />}
+          iconClassName="bg-amber-500/10 text-amber-400"
+        />
+
+        <AdminSummaryCard
+          title="Successful payments"
+          value={
+            isInitialLoading ? '—' : summary.paidCount.toLocaleString('en-IN')
+          }
+          description={`${formatInr(summary.grossRevenue)} gross · ${formatInr(summary.netRevenue)} net`}
+          icon={<FiCheckCircle size={18} />}
+          iconClassName="bg-[#34D399]/10 text-[#34D399]"
+        />
+
+        <AdminSummaryCard
+          title="Failed payments"
+          value={
+            isInitialLoading ? '—' : summary.failedCount.toLocaleString('en-IN')
+          }
+          description="Signature mismatch or gateway timeout"
+          icon={<FiAlertCircle size={18} />}
+          iconClassName="bg-red-500/10 text-red-400"
+        />
+
+        <AdminSummaryCard
+          title="Refunds & requests"
+          value={
+            isInitialLoading
+              ? '—'
+              : (
+                  summary.pendingRefundRequests + summary.refundedCount
+                ).toLocaleString('en-IN')
+          }
+          description={`${summary.pendingRefundRequests} pending · ${summary.refundedCount} processed (${formatInr(summary.totalRefundedAmount)})`}
+          icon={<FiRotateCcw size={18} />}
+          iconClassName="bg-[#C37DF5]/10 text-[#C37DF5]"
+        />
+      </div>
 
       {/* Payments table */}
       <AdminTableContainer
