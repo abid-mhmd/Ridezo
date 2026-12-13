@@ -48,5 +48,9 @@ export const API_ENDPOINTS = {
     RUN_RECURRING_GENERATION: 'run-generation',
     SAFETY_INCIDENTS: '/admin/safety/incidents',
     SAFETY_INCIDENT_BY_ID: ':incidentId',
+    PAYMENTS: '/admin/payments',
+    PAYMENT_SUMMARY: 'summary',
+    PAYMENT_BY_ID: ':paymentId',
+    PROCESS_PAYMENT_REFUND: ':paymentId/refund',
   },
 } as const;
