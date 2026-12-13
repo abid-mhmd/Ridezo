@@ -32,11 +32,10 @@ import { PaymentsController } from './presentation/payments.controller';
         schema: PaymentSchema,
       },
     ]),
-    BookingsModule,
+    forwardRef(() => BookingsModule),
     UsersModule,
     SecurityModule,
     NotificationsModule,
-    forwardRef(() => BookingsModule),
   ],
   controllers: [PaymentsController],
   providers: [
