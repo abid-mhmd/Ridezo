@@ -19,6 +19,7 @@ import { RealtimeModule } from './infrastructure/realtime/realtime.module';
 import { ChatModule } from './modules/chat/chat.module';
 import { SafetyModule } from './modules/safety/safety.module';
 import { PaymentsModule } from './modules/payments/payments.module';
+import { ReviewsModule } from './modules/reviews/reviews.module';
 
 @Module({
   imports: [
@@ -78,6 +79,7 @@ import { PaymentsModule } from './modules/payments/payments.module';
     ChatModule,
     SafetyModule,
     PaymentsModule,
+    ReviewsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
