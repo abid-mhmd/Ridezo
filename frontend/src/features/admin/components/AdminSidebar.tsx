@@ -140,19 +140,19 @@ export default function AdminSidebar({
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 overflow-y-auto px-3 py-5">
+        <nav className="flex-1 overflow-y-auto px-3 py-3 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[#707B8F]">
             Workspace
           </p>
 
-          <div className="space-y-1">
+          <div className="space-y-0.5">
             {navigationItems.map((item) => (
               <NavLink
                 key={item.path}
                 to={item.path}
                 onClick={onCloseMobile}
                 className={({ isActive }) =>
-                  `group relative flex items-center gap-3 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-all ${
+                  `group relative flex items-center gap-3 rounded-xl border px-3 py-2 text-xs font-semibold transition-all ${
                     isActive
                       ? 'border-[#C37DF5]/20 bg-gradient-to-r from-[#C37DF5]/15 to-[#D56BCF]/5 text-[#C37DF5]'
                       : 'border-transparent text-[#A7B0C0] hover:bg-[#111722] hover:text-[#F8FAFC]'
