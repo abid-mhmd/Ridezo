@@ -53,6 +53,8 @@ import LiveTripTrackingPage from './features/rides/pages/LiveTripTrackingPage';
 import ActiveTripPage from './features/rides/pages/ActiveTripPage';
 import SafetyCenterPage from './features/safety/pages/SafetyCenterPage';
 import AdminSafetyIncidentsPage from './features/admin/safety/pages/AdminSafetyIncidentsPage';
+import PaymentHistoryPage from './features/payments/pages/PaymentHistoryPage';
+import AdminPaymentsPage from './features/admin/payments/pages/AdminPaymentsPage';
 
 function GoogleCallbackHandler({
   onLoginSuccess,
@@ -342,6 +344,10 @@ function App() {
                 <AdminSafetyIncidentsPage accessToken={adminAccessToken!} />
               }
             />
+            <Route
+              path="payments"
+              element={<AdminPaymentsPage accessToken={adminAccessToken!} />}
+            />
           </Route>
 
           {/* Regular user protected routes: Navbar + Sidebar + Footer */}
@@ -431,6 +437,7 @@ function App() {
             <Route path="/my-rides/requests" element={<RideRequestsPage />} />
             <Route path="/booking-success" element={<BookingSuccessPage />} />
             <Route path="/notifications" element={<NotificationsPage />} />
+            <Route path="payments" element={<PaymentHistoryPage />} />
             <Route path="/messages" element={<MessagesPage />} />
             <Route path="/chat" element={<Navigate to="/messages" replace />} />
           </Route>

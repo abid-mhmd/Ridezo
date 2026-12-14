@@ -47,6 +47,12 @@ export const API_MESSAGES = {
     SAFETY_INCIDENT_RETRIEVED_SUCCESS:
       'Safety incident details retrieved successfully.',
     SAFETY_INCIDENT_UPDATED_SUCCESS: 'Safety incident updated successfully.',
+    PAYMENTS_RETRIEVED_SUCCESS: 'Admin payments retrieved successfully.',
+    PAYMENT_SUMMARY_RETRIEVED_SUCCESS:
+      'Admin payment summary retrieved successfully.',
+    PAYMENT_RETRIEVED_SUCCESS: 'Payment details retrieved successfully.',
+    PAYMENT_REFUND_PROCESSED_SUCCESS:
+      'Payment refund decision processed successfully.',
   },
 
   USERS: {

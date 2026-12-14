@@ -59,6 +59,16 @@ import { GET_ADMIN_SAFETY_INCIDENT_DETAILS_USE_CASE } from './application/interf
 import { GetAdminSafetyIncidentDetailsUseCase } from './application/use-cases/get-admin-safety-incident-details.use-case';
 import { UPDATE_ADMIN_SAFETY_INCIDENT_USE_CASE } from './application/interfaces/update-admin-safety-incident.use-case.interface';
 import { UpdateAdminSafetyIncidentUseCase } from './application/use-cases/update-admin-safety-incident.use-case';
+import { PaymentsModule } from '../payments/payments.module';
+import { AdminPaymentsController } from './presentation/admin-payments.controller';
+import { LIST_ADMIN_PAYMENTS_USE_CASE } from './application/interfaces/list-admin-payments.use-case.interface';
+import { ListAdminPaymentsUseCase } from './application/use-cases/list-admin-payments.use-case';
+import { GET_ADMIN_PAYMENT_DETAILS_USE_CASE } from './application/interfaces/get-admin-payment-details.use-case.interface';
+import { GetAdminPaymentDetailsUseCase } from './application/use-cases/get-admin-payment-details.use-case';
+import { GET_ADMIN_PAYMENT_SUMMARY_USE_CASE } from './application/interfaces/get-admin-payment-summary.use-case.interface';
+import { GetAdminPaymentSummaryUseCase } from './application/use-cases/get-admin-payment-summary.use-case';
+import { PROCESS_ADMIN_REFUND_USE_CASE } from './application/interfaces/process-admin-refund.use-case.interface';
+import { ProcessAdminRefundUseCase } from './application/use-cases/process-admin-refund.use-case';
 
 @Module({
   imports: [
@@ -71,6 +81,7 @@ import { UpdateAdminSafetyIncidentUseCase } from './application/use-cases/update
     RecurringRidesModule,
     NotificationsModule,
     SafetyModule,
+    PaymentsModule,
   ],
   controllers: [
     AdminAuthController,
@@ -81,6 +92,7 @@ import { UpdateAdminSafetyIncidentUseCase } from './application/use-cases/update
     AdminRecurringRidesController,
     AdminNotificationsController,
     AdminSafetyController,
+    AdminPaymentsController,
   ],
   providers: [
     {
@@ -163,6 +175,22 @@ import { UpdateAdminSafetyIncidentUseCase } from './application/use-cases/update
     {
       provide: UPDATE_ADMIN_SAFETY_INCIDENT_USE_CASE,
       useClass: UpdateAdminSafetyIncidentUseCase,
+    },
+    {
+      provide: LIST_ADMIN_PAYMENTS_USE_CASE,
+      useClass: ListAdminPaymentsUseCase,
+    },
+    {
+      provide: GET_ADMIN_PAYMENT_DETAILS_USE_CASE,
+      useClass: GetAdminPaymentDetailsUseCase,
+    },
+    {
+      provide: GET_ADMIN_PAYMENT_SUMMARY_USE_CASE,
+      useClass: GetAdminPaymentSummaryUseCase,
+    },
+    {
+      provide: PROCESS_ADMIN_REFUND_USE_CASE,
+      useClass: ProcessAdminRefundUseCase,
     },
   ],
 })
