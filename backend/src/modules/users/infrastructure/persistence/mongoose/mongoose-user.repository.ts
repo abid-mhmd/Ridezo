@@ -249,6 +249,24 @@ export class MongooseUserRepository
     return doc ? this.toEntity(doc) : null;
   }
 
+  async updateRatingStats(
+    userId: string,
+    rating: number,
+    reviewCount: number,
+  ): Promise<void> {
+    await this.model
+      .updateOne(
+        { _id: userId },
+        {
+          $set: {
+            rating,
+            reviewCount,
+          },
+        },
+      )
+      .exec();
+  }
+
   private toEntity(user: UserDocument): UserEntity {
     const kyc = user.identityVerification;
 

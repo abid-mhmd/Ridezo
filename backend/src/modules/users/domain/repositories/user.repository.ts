@@ -67,4 +67,9 @@ export interface IUserRepository {
     userId: string,
     data: Partial<UserEntity['identityVerification']>,
   ): Promise<UserEntity | null>;
+  updateRatingStats(
+    userId: string,
+    rating: number,
+    reviewCount: number,
+  ): Promise<void>;
 }
