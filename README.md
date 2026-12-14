@@ -11,6 +11,8 @@ Ridezo is a full-stack carpooling and daily commute ride-sharing web app built w
 - **Rides, Bookings & Recurring Commutes** — Geospatial ride search (`2dsphere`), intermediate stopovers, seat reservation and approval/cancel flows, plus recurring weekday commute schedules powered by a Cron job with a Redis distributed lock.
 - **Real-Time Chat & Notifications** — Authenticated Socket.IO gateway for 1-to-1 ride messaging (typing indicators, live read receipts, online status) and instant in-app notifications.
 - **Active Trip & Live GPS Tracking** — Start/complete trip lifecycle, live driver GPS streaming over Socket.IO with Redis caching and throttled MongoDB snapshots, and a dark Leaflet map with OSRM road routes, live speed, and dynamic ETA.
+- **Safety & SOS** — Emergency SOS alerts with live location, "I'm Safe" check-ins, safety reports, and admin incident resolution.
+- **Payments & Refunds** — Razorpay payment gateway checkout, server-side verification, payment history, and refund management.
 - **Admin Portal** — Role-protected panel to manage users, eKYC & vehicle approvals, rides, recurring schedules, bookings, and platform notifications.
 
 ---
@@ -77,8 +79,6 @@ npm run dev
 
 ## What's Next
 
-- [ ] **Safety & SOS** — Emergency SOS alerts with live location, "I'm Safe" check-ins, safety reports, and admin incident resolution
-- [ ] **Payments & Refunds** — Payment gateway checkout, server-side verification, payment history, and refund management
 - [ ] **Ratings & Reviews** — Post-trip driver/passenger reviews and moderation tools
 - [ ] **Ride Alerts, Support & AI Assistant** — Custom ride alerts, support tickets, and a tool-calling AI ride assistant
 - [ ] **Analytics & Deployment** — Admin overview dashboard, E2E testing, and production deployment
