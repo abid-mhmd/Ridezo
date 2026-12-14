@@ -1,4 +1,4 @@
-import { ReviewerRole, ReviewStatus } from '../enums/review.enums';
+import type { ReviewerRole, ReviewStatus } from '../enums/review.enums';
 
 export interface ReviewRouteSnapshot {
   originName: string;
@@ -8,16 +8,17 @@ export interface ReviewRouteSnapshot {
 
 export interface ReviewEntity {
   id: string;
-  rideId: string;
   bookingId: string;
+  rideId: string;
   reviewerId: string;
   revieweeId: string;
   reviewerRole: ReviewerRole;
   rating: number;
+  tags: string[];
   comment: string;
-  routeSnapshot: ReviewRouteSnapshot;
   status: ReviewStatus;
-  adminNote: string | null;
+  routeSnapshot: ReviewRouteSnapshot;
+  moderationNote: string | null;
   moderatedBy: string | null;
   moderatedAt: Date | null;
   createdAt: Date;
