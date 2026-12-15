@@ -60,6 +60,12 @@ export const API_ENDPOINTS = {
       `/admin/payments/${encodeURIComponent(paymentId)}`,
     PROCESS_PAYMENT_REFUND: (paymentId: string) =>
       `/admin/payments/${encodeURIComponent(paymentId)}/refund`,
+    REVIEWS: '/admin/reviews',
+    REVIEW_SUMMARY: '/admin/reviews/summary',
+    REVIEW_BY_ID: (reviewId: string) =>
+      `/admin/reviews/${encodeURIComponent(reviewId)}`,
+    UPDATE_REVIEW_STATUS: (reviewId: string) =>
+      `/admin/reviews/${encodeURIComponent(reviewId)}/status`,
   },
 
   RECURRING_RIDES: {
@@ -74,6 +80,7 @@ export const API_ENDPOINTS = {
     CANCEL_SUBSCRIPTION: (subId: string) =>
       `/recurring-rides/subscriptions/${subId}/cancel`,
   },
+
   NOTIFICATIONS: {
     BASE: '/notifications',
     UNREAD_COUNT: '/notifications/unread-count',
@@ -81,6 +88,7 @@ export const API_ENDPOINTS = {
     MARK_READ: (notificationId: string) =>
       `/notifications/${notificationId}/read`,
   },
+
   CHAT: {
     CONVERSATIONS: '/chat/conversations',
     CONVERSATION_MESSAGES: (conversationId: string) =>
@@ -88,6 +96,7 @@ export const API_ENDPOINTS = {
     MARK_READ: (conversationId: string) =>
       `/chat/conversations/${conversationId}/read`,
   },
+
   SAFETY: {
     SOS: '/safety/sos',
     CONFIRM_SAFE: '/safety/confirm-safe',
@@ -96,6 +105,7 @@ export const API_ENDPOINTS = {
     INCIDENT_BY_ID: (incidentId: string) =>
       `/safety/incidents/${encodeURIComponent(incidentId)}`,
   },
+
   PAYMENTS: {
     CREATE_ORDER: '/payments/orders',
     VERIFY: '/payments/verify',
@@ -104,5 +114,13 @@ export const API_ENDPOINTS = {
       `/payments/booking/${encodeURIComponent(bookingId)}`,
     REQUEST_REFUND: (paymentId: string) =>
       `/payments/${encodeURIComponent(paymentId)}/refund-request`,
+  },
+
+  REVIEWS: {
+    BASE: '/reviews',
+    ME: '/reviews/me',
+    BY_BOOKING: (bookingId: string) =>
+      `/reviews/booking/${encodeURIComponent(bookingId)}`,
+    BY_USER: (userId: string) => `/reviews/user/${encodeURIComponent(userId)}`,
   },
 } as const;
