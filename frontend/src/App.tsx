@@ -55,6 +55,7 @@ import SafetyCenterPage from './features/safety/pages/SafetyCenterPage';
 import AdminSafetyIncidentsPage from './features/admin/safety/pages/AdminSafetyIncidentsPage';
 import PaymentHistoryPage from './features/payments/pages/PaymentHistoryPage';
 import AdminPaymentsPage from './features/admin/payments/pages/AdminPaymentsPage';
+import MyReviewsPage from './features/reviews/pages/MyReviewsPage';
 
 function GoogleCallbackHandler({
   onLoginSuccess,
@@ -438,6 +439,7 @@ function App() {
             <Route path="/booking-success" element={<BookingSuccessPage />} />
             <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="payments" element={<PaymentHistoryPage />} />
+            <Route path="/reviews" element={<MyReviewsPage />} />
             <Route path="/messages" element={<MessagesPage />} />
             <Route path="/chat" element={<Navigate to="/messages" replace />} />
           </Route>
