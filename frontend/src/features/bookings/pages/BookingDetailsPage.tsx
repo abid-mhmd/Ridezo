@@ -41,6 +41,7 @@ import type { Payment } from '../../payments/types/payment.types';
 import { openRazorpayCheckout } from '../../payments/utils/razorpay-checkout.util';
 import { cancelBooking, getBookingById } from '../api/booking.api';
 import type { Booking, BookingStatus } from '../types/booking-types';
+import BookingReviewSection from '../../reviews/components/BookingReviewSection';
 
 type BookingWithOptionalId = Booking & { _id?: string };
 
@@ -334,10 +335,18 @@ export default function BookingDetailsPage() {
     (booking.status === 'cancelled' || isTripCompleted);
 
   const statusInfo = STATUS_STYLES[booking.status];
+
   const driverName = formatDriverName(
     booking.driverSnapshot?.firstName,
     booking.driverSnapshot?.lastName,
   );
+
+  const passengerDisplayName =
+    [booking.passengerSnapshot?.firstName, booking.passengerSnapshot?.lastName]
+      .filter(Boolean)
+      .join(' ') || `Passenger #${booking.passengerId.slice(-6).toUpperCase()}`;
+
+  const routeShortLabel = `${booking.rideSnapshot.origin.name.split(',')[0]} → ${booking.rideSnapshot.destination.name.split(',')[0]}`;
 
   const StatusIcon =
     booking.status === 'accepted'
@@ -832,6 +841,15 @@ export default function BookingDetailsPage() {
           </div>
         </div>
       </section>
+
+      {isTripCompleted && (
+        <BookingReviewSection
+          bookingId={booking.id}
+          targetName={isDriverView ? passengerDisplayName : driverName}
+          targetRole={isDriverView ? 'passenger' : 'driver'}
+          routeLabel={routeShortLabel}
+        />
+      )}
 
       {showRefundModal && payment && (
         <RefundRequestModal
